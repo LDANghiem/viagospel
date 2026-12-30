@@ -315,7 +315,13 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FAF7F2] via-[#FBF9F5] to-[#F4EFE6] text-stone-900">
+  <div
+  className="min-h-screen bg-cover bg-center bg-fixed text-stone-900"
+  style={{
+    backgroundImage:
+      "linear-gradient(to bottom, rgba(250, 247, 242, 0.78), rgba(244, 239, 230, 0.88)), url('/hero-bg.jpg')",
+  }}
+>
       {/* Top Navbar */}
       <header className="sticky top-0 z-20 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-stone-200/80">
         <div className="max-w-2xl mx-auto px-5 py-3.5 flex items-center justify-between">
