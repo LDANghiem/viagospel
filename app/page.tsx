@@ -19,6 +19,59 @@ interface QuickAskResult {
   actionVn: string;
   safetyAlert?: boolean;
 }
+// Daily rotating verses for the Hero Banner (cycles automatically every day)
+const DAILY_HERO_VERSES = [
+  {
+    refEn: "Psalm 119:105",
+    refVn: "Thánh Vịnh 119:105",
+    en: "Your word is a lamp to my feet and a light to my path.",
+    vn: "Lời Chúa là ngọn đèn soi cho con bước, là ánh sáng chỉ đường con đi.",
+  },
+  {
+    refEn: "Matthew 11:28",
+    refVn: "Mát-thêu 11:28",
+    en: "Come to me, all you who labor and are burdened, and I will give you rest.",
+    vn: "Tất cả những ai đang vất vả mang gánh nặng nề, hãy đến cùng Tôi, Tôi sẽ cho nghỉ ngơi bồi dưỡng.",
+  },
+  {
+    refEn: "Isaiah 41:10",
+    refVn: "I-sa-i-a 41:10",
+    en: "Do not fear, for I am with you; do not be anxious, for I am your God.",
+    vn: "Đừng sợ, vì Ta ở với con; chớ lo lắng, vì Ta là Thiên Chúa của con.",
+  },
+  {
+    refEn: "John 14:27",
+    refVn: "Gio-an 14:27",
+    en: "Peace I leave with you; my peace I give to you.",
+    vn: "Thầy để lại bình an cho anh em, Thầy ban cho anh em bình an của Thầy.",
+  },
+  {
+    refEn: "Romans 8:28",
+    refVn: "Rô-ma 8:28",
+    en: "We know that all things work for good for those who love God.",
+    vn: "Chúng ta biết rằng Thiên Chúa làm cho mọi sự đều sinh lợi ích cho những ai yêu mến Người.",
+  },
+  {
+    refEn: "Psalm 23:1",
+    refVn: "Thánh Vịnh 23:1",
+    en: "The Lord is my shepherd; there is nothing I lack.",
+    vn: "Chúa là mục tử chăn dắt tôi, tôi chẳng thiếu thốn gì.",
+  },
+  {
+    refEn: "Philippians 4:13",
+    refVn: "Phi-líp-phê 4:13",
+    en: "I can do all things in him who strengthens me.",
+    vn: "Tôi có thể làm được mọi sự nhờ Đấng ban sức mạnh cho tôi.",
+  },
+];
+
+function getTodayHeroVerse() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 0);
+  const diff = now.getTime() - start.getTime();
+  const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+  return DAILY_HERO_VERSES[dayOfYear % DAILY_HERO_VERSES.length];
+}
 
 const MOOD_PILLS = [
   { labelEn: "Lost", labelVn: "Lạc lối", query: "feeling lost" },
@@ -296,36 +349,43 @@ export default function HomePage() {
       </header>
 
       <main className="max-w-2xl mx-auto px-5 py-7 space-y-8">
-       {/* Radiant "Light & God" Hero Banner */}
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F6E6C9] via-[#EBD0A4] to-[#C8965A] p-7 sm:p-9 shadow-[0_12px_40px_rgba(146,64,14,0.12)] border border-amber-200/70">
-          {/* Soft sunlight glow effects */}
-          <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-amber-100/70 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -right-10 w-64 h-64 rounded-full bg-amber-700/20 blur-2xl" />
-
-          <div className="relative z-10 text-center space-y-3 max-w-lg mx-auto">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-950/75">
-              {showEn && showVn
-                ? "Psalm 119:105 • Thánh Vịnh 119:105"
-                : showVn
-                ? "Thánh Vịnh 119:105"
-                : "Psalm 119:105"}
-            </p>
-            {showEn && (
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-amber-950 leading-snug">
-                &ldquo;Your word is a lamp to my feet and a light to my path.&rdquo;
-              </h2>
-            )}
-            {showVn && (
-              <p
-                className={`font-serif text-base sm:text-lg text-amber-950/90 leading-relaxed ${
-                  showEn ? "italic" : "font-bold text-xl"
-                }`}
-              >
-                &ldquo;Lời Chúa là ngọn đèn soi cho con bước, là ánh sáng chỉ đường con đi.&rdquo;
-              </p>
-            )}
-          </div>
-        </section> 
+       {/* Radiant "Light & God" Hero Banner (Auto-changes daily) */}
+        {(() => {
+          const hero = getTodayHeroVerse();
+          return (
+            <section
+              className="relative overflow-hidden rounded-3xl p-8 sm:p-11 shadow-[0_12px_40px_rgba(146,64,14,0.16)] border border-amber-200/60 bg-cover bg-center"
+              style={{
+                backgroundImage:
+                  "linear-gradient(to bottom, rgba(69, 26, 3, 0.42), rgba(69, 26, 3, 0.62)), url('/hero-bg.jpg')",
+              }}
+            >
+              <div className="relative z-10 text-center space-y-3 max-w-lg mx-auto">
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200 drop-shadow-sm">
+                  {showEn && showVn
+                    ? `${hero.refEn} • ${hero.refVn}`
+                    : showVn
+                    ? hero.refVn
+                    : hero.refEn}
+                </p>
+                {showEn && (
+                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-white leading-snug drop-shadow">
+                    &ldquo;{hero.en}&rdquo;
+                  </h2>
+                )}
+                {showVn && (
+                  <p
+                    className={`font-serif text-base sm:text-lg text-amber-50 leading-relaxed drop-shadow-sm ${
+                      showEn ? "italic" : "font-bold text-xl"
+                    }`}
+                  >
+                    &ldquo;{hero.vn}&rdquo;
+                  </p>
+                )}
+              </div>
+            </section>
+          );
+        })()}
         {/* 2-Sentence Quick Ask Card + Instant Mood Pills */}
         <section className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4">
           <form onSubmit={handleQuickAsk} className="space-y-3">
