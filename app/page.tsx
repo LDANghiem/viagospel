@@ -296,6 +296,36 @@ export default function HomePage() {
       </header>
 
       <main className="max-w-2xl mx-auto px-5 py-7 space-y-8">
+       {/* Radiant "Light & God" Hero Banner */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F6E6C9] via-[#EBD0A4] to-[#C8965A] p-7 sm:p-9 shadow-[0_12px_40px_rgba(146,64,14,0.12)] border border-amber-200/70">
+          {/* Soft sunlight glow effects */}
+          <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-amber-100/70 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -right-10 w-64 h-64 rounded-full bg-amber-700/20 blur-2xl" />
+
+          <div className="relative z-10 text-center space-y-3 max-w-lg mx-auto">
+            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-950/75">
+              {showEn && showVn
+                ? "Psalm 119:105 • Thánh Vịnh 119:105"
+                : showVn
+                ? "Thánh Vịnh 119:105"
+                : "Psalm 119:105"}
+            </p>
+            {showEn && (
+              <h2 className="font-serif text-xl sm:text-2xl font-bold text-amber-950 leading-snug">
+                &ldquo;Your word is a lamp to my feet and a light to my path.&rdquo;
+              </h2>
+            )}
+            {showVn && (
+              <p
+                className={`font-serif text-base sm:text-lg text-amber-950/90 leading-relaxed ${
+                  showEn ? "italic" : "font-bold text-xl"
+                }`}
+              >
+                &ldquo;Lời Chúa là ngọn đèn soi cho con bước, là ánh sáng chỉ đường con đi.&rdquo;
+              </p>
+            )}
+          </div>
+        </section> 
         {/* 2-Sentence Quick Ask Card + Instant Mood Pills */}
         <section className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4">
           <form onSubmit={handleQuickAsk} className="space-y-3">
