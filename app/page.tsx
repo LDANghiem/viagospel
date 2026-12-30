@@ -319,7 +319,7 @@ export default function HomePage() {
   className="min-h-screen bg-cover bg-center bg-fixed text-stone-900"
   style={{
     backgroundImage:
-      "linear-gradient(to bottom, rgba(250, 247, 242, 0.78), rgba(244, 239, 230, 0.88)), url('/hero-bg.jpg')",
+      "linear-gradient(to bottom, rgba(250, 247, 242, 0.25), rgba(69, 26, 3, 0.45)), url('/hero-bg.jpg')",
   }}
 >
       {/* Top Navbar */}
