@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     // Default below: Rachel (clear multilingual voice); check your ElevenLabs Voices tab to customize
     const voiceId =
       lang === "VN"
-        ? process.env.ELEVENLABS_VOICE_VN || "21m00Tcm4TlvDq8ikWAM"
+        ? process.env.ELEVENLABS_VOICE_VN || "BOBUddmp6c5wsQXpRYLO"
         : process.env.ELEVENLABS_VOICE_EN || "21m00Tcm4TlvDq8ikWAM";
 
     const response = await fetch(

@@ -149,6 +149,7 @@ export default function HomePage() {
   const [copiedAsk, setCopiedAsk] = useState(false);
 
   // Audio playback state (ElevenLabs via /api/tts)
+  const [hero, setHero] = useState(DAILY_HERO_VERSES[0]);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -165,7 +166,13 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    return () => stopAudio();
+    const timer = setTimeout(() => {
+      setHero(getTodayHeroVerse());
+    }, 0);
+    return () => {
+      clearTimeout(timer);
+      stopAudio();
+    };
   }, []);
 
   // Fetches MP3 audio from /api/tts (ElevenLabs) and plays EN, VN, or EN then VN
@@ -350,42 +357,37 @@ export default function HomePage() {
 
       <main className="max-w-2xl mx-auto px-5 py-7 space-y-8">
        {/* Radiant "Light & God" Hero Banner (Auto-changes daily) */}
-        {(() => {
-          const hero = getTodayHeroVerse();
-          return (
-            <section
-              className="relative overflow-hidden rounded-3xl p-8 sm:p-11 shadow-[0_12px_40px_rgba(146,64,14,0.16)] border border-amber-200/60 bg-cover bg-center"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to bottom, rgba(69, 26, 3, 0.42), rgba(69, 26, 3, 0.62)), url('/hero-bg.jpg')",
-              }}
-            >
-              <div className="relative z-10 text-center space-y-3 max-w-lg mx-auto">
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200 drop-shadow-sm">
-                  {showEn && showVn
-                    ? `${hero.refEn} • ${hero.refVn}`
-                    : showVn
-                    ? hero.refVn
-                    : hero.refEn}
-                </p>
-                {showEn && (
-                  <h2 className="font-serif text-xl sm:text-2xl font-bold text-white leading-snug drop-shadow">
-                    &ldquo;{hero.en}&rdquo;
-                  </h2>
-                )}
-                {showVn && (
-                  <p
-                    className={`font-serif text-base sm:text-lg text-amber-50 leading-relaxed drop-shadow-sm ${
-                      showEn ? "italic" : "font-bold text-xl"
-                    }`}
-                  >
-                    &ldquo;{hero.vn}&rdquo;
-                  </p>
-                )}
-              </div>
-            </section>
-          );
-        })()}
+     <section
+       className="relative overflow-hidden rounded-3xl p-8 sm:p-11 shadow-[0_12px_40px_rgba(146,64,14,0.16)] border border-amber-200/60 bg-cover bg-center"
+       style={{
+         backgroundImage:
+           "linear-gradient(to bottom, rgba(69, 26, 3, 0.42), rgba(69, 26, 3, 0.62)), url('/hero-bg.jpg')",
+       }}
+     >
+       <div className="relative z-10 text-center space-y-3 max-w-lg mx-auto">
+         <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200 drop-shadow-sm">
+           {showEn && showVn
+             ? `${hero.refEn} • ${hero.refVn}`
+             : showVn
+             ? hero.refVn
+             : hero.refEn}
+         </p>
+         {showEn && (
+           <h2 className="font-serif text-xl sm:text-2xl font-bold text-white leading-snug drop-shadow">
+             &ldquo;{hero.en}&rdquo;
+           </h2>
+         )}
+         {showVn && (
+           <p
+             className={`font-serif text-base sm:text-lg text-amber-50 leading-relaxed drop-shadow-sm ${
+               showEn ? "italic" : "font-bold text-xl"
+             }`}
+           >
+             &ldquo;{hero.vn}&rdquo;
+           </p>
+         )}
+       </div>
+     </section>
         {/* 2-Sentence Quick Ask Card + Instant Mood Pills */}
         <section className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4">
           <form onSubmit={handleQuickAsk} className="space-y-3">
