@@ -1,7 +1,7 @@
 // File: app/page.tsx
-// What it does: Adds a free, built-in Listen (Audio) button for both Quick Ask
-//               results and Today's Mass readings in English and Vietnamese,
-//               plus Mood Pills ("Buồn tình"), "Write your own", and USCCB links.
+// What it does: Complete ViaGospel home page with ElevenLabs audio playback
+//               via /api/tts, official Vietnamese Catholic link (ktcgkpv.org),
+//               dynamic USCCB verse links, Mood Pills ("Buồn tình"), and Share buttons.
 
 "use client";
 
@@ -35,7 +35,7 @@ const SAMPLE_TODAY = {
   feastVn: "Ngày thứ sáu trong Tuần Bát Nhật Giáng Sinh",
   citations: "1 John 2:12–17 • Luke 2:36–40",
   usccbUrl: "https://bible.usccb.org/bible/readings/123026.cfm",
-  augustinoUrl: "https://augustino.net/",
+  vietCatholicUrl: "https://ktcgkpv.org/",
   summaryEn:
     "In the Temple, an 84-year-old widow named Anna spends her days praying and waiting. The moment she sees baby Jesus, she doesn't keep the joy to herself—she immediately starts telling everyone around her that God has kept His promise.",
   summaryVn:
@@ -94,62 +94,89 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [copiedToday, setCopiedToday] = useState(false);
   const [copiedAsk, setCopiedAsk] = useState(false);
-  const [speakingId, setSpeakingId] = useState<string | null>(null);
 
+  // Audio playback state (ElevenLabs via /api/tts)
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Stop any playing audio if user leaves the page
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
   const stopAudio = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
     }
     setSpeakingId(null);
+    setAudioLoadingId(null);
   };
 
-  const toggleAudio = (id: string, textEn: string, textVn: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      alert("Sorry, your browser does not support built-in audio reading.");
-      return;
-    }
+  useEffect(() => {
+    return () => stopAudio();
+  }, []);
 
-    if (speakingId === id) {
+  // Fetches MP3 audio from /api/tts (ElevenLabs) and plays EN, VN, or EN then VN
+  const toggleAudio = async (id: string, textEn: string, textVn: string) => {
+    if (speakingId === id || audioLoadingId === id) {
       stopAudio();
       return;
     }
 
     stopAudio();
-    setSpeakingId(id);
+    setAudioLoadingId(id);
 
-    const queue: { text: string; lang: string }[] = [];
+    const queue: { text: string; lang: "EN" | "VN" }[] = [];
     if (lang === "EN" || lang === "BOTH") {
-      queue.push({ text: textEn, lang: "en-US" });
+      queue.push({ text: textEn, lang: "EN" });
     }
     if (lang === "VN" || lang === "BOTH") {
-      queue.push({ text: textVn, lang: "vi-VN" });
+      queue.push({ text: textVn, lang: "VN" });
     }
 
-    const speakNext = (index: number) => {
-      if (index >= queue.length) {
-        setSpeakingId(null);
-        return;
-      }
-      const utterance = new SpeechSynthesisUtterance(queue[index].text);
-      utterance.lang = queue[index].lang;
-      utterance.rate = 0.92; // slightly slower, warm pace for seniors
-      utterance.onend = () => speakNext(index + 1);
-      utterance.onerror = () => setSpeakingId(null);
-      window.speechSynthesis.speak(utterance);
-    };
+    try {
+      const playSegment = async (index: number) => {
+        if (index >= queue.length) {
+          stopAudio();
+          return;
+        }
+        const item = queue[index];
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: item.text, lang: item.lang }),
+        });
 
-    speakNext(0);
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          alert(errData.error || "Could not load ElevenLabs audio.");
+          stopAudio();
+          return;
+        }
+
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audioRef.current = audio;
+
+        setAudioLoadingId(null);
+        setSpeakingId(id);
+
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          playSegment(index + 1);
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(url);
+          stopAudio();
+        };
+        await audio.play();
+      };
+
+      await playSegment(0);
+    } catch {
+      alert("Audio playback failed. Please check your connection and ElevenLabs API key.");
+      stopAudio();
+    }
   };
 
   const runSearch = async (textToSearch: string) => {
@@ -220,6 +247,12 @@ export default function HomePage() {
 
   const todayAudioEn = `${SAMPLE_TODAY.feastEn}. In 30 seconds: ${SAMPLE_TODAY.summaryEn}. How to explain it: ${SAMPLE_TODAY.explainEn}`;
   const todayAudioVn = `${SAMPLE_TODAY.feastVn}. Tóm tắt 30 giây: ${SAMPLE_TODAY.summaryVn}. Cách kể lại: ${SAMPLE_TODAY.explainVn}`;
+
+  const renderAudioLabel = (id: string, defaultLabel: string) => {
+    if (audioLoadingId === id) return "Loading...";
+    if (speakingId === id) return "■ Stop";
+    return defaultLabel;
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#FAF7F2] via-[#FBF9F5] to-[#F4EFE6] text-stone-900">
@@ -370,7 +403,7 @@ export default function HomePage() {
                             : "border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950"
                         }`}
                       >
-                        {speakingId === "ask" ? "■ Stop" : "▶ Listen"}
+                        {renderAudioLabel("ask", "▶ Listen")}
                       </button>
                       <a
                         href={getUsccbVerseUrl(askResult.reference)}
@@ -494,7 +527,7 @@ export default function HomePage() {
                     : "border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950"
                 }`}
               >
-                {speakingId === "today" ? "■ Stop Audio" : "▶ Listen"}
+                {renderAudioLabel("today", "▶ Listen")}
               </button>
               <a
                 href={SAMPLE_TODAY.usccbUrl}
@@ -505,12 +538,12 @@ export default function HomePage() {
                 USCCB Text ↗
               </a>
               <a
-                href={SAMPLE_TODAY.augustinoUrl}
+                href={SAMPLE_TODAY.vietCatholicUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
               >
-                Augustinô (Tra Cứu) ↗
+                Kinh Thánh (VN) ↗
               </a>
             </div>
           </div>
