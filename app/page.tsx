@@ -338,7 +338,7 @@ export default function HomePage() {
                   ? "✎ Tự viết cảm xúc"
                   : lang === "EN"
                   ? "✎ Write your own"
-                  : "✎ Write your own • Tự viết"}
+                  : "✎ Write your own • Tự viết cảm xúc"}
               </button>
             </div>
           </div>
