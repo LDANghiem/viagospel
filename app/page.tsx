@@ -35,7 +35,7 @@ const SAMPLE_TODAY = {
   feastVn: "Ngày thứ sáu trong Tuần Bát Nhật Giáng Sinh",
   citations: "1 John 2:12–17 • Luke 2:36–40",
   usccbUrl: "https://bible.usccb.org/bible/readings/123026.cfm",
-  vietCatholicUrl: "https://ktcgkpv.org/",
+  vietCatholicUrl: "https://kpv.vn",
   summaryEn:
     "In the Temple, an 84-year-old widow named Anna spends her days praying and waiting. The moment she sees baby Jesus, she doesn't keep the joy to herself—she immediately starts telling everyone around her that God has kept His promise.",
   summaryVn:
