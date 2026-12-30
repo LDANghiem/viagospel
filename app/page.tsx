@@ -1,6 +1,11 @@
+// File: app/page.tsx
+// What it does: Adds a free, built-in Listen (Audio) button for both Quick Ask
+//               results and Today's Mass readings in English and Vietnamese,
+//               plus Mood Pills ("Buồn tình"), "Write your own", and USCCB links.
+
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 
 type LanguageMode = "BOTH" | "EN" | "VN";
 
@@ -12,7 +17,17 @@ interface QuickAskResult {
   exampleVn: string;
   actionEn: string;
   actionVn: string;
+  safetyAlert?: boolean;
 }
+
+const MOOD_PILLS = [
+  { labelEn: "Lost", labelVn: "Lạc lối", query: "feeling lost" },
+  { labelEn: "Anxious", labelVn: "Lo âu", query: "feeling anxious" },
+  { labelEn: "Depressed", labelVn: "Buồn nản", query: "feeling depressed" },
+  { labelEn: "Lovesick", labelVn: "Buồn tình", query: "lovesick" },
+  { labelEn: "Desperate", labelVn: "Tuyệt vọng", query: "feeling desperate" },
+  { labelEn: "Tired", labelVn: "Mệt mỏi", query: "feeling tired" },
+];
 
 const SAMPLE_TODAY = {
   date: "Wednesday, Dec 30, 2026",
@@ -40,46 +55,161 @@ const SAMPLE_TODAY = {
     "Trong gia đình hay xung quanh mình, có ai đang âm thầm nâng đỡ người khác—và tuần này mình có thể cảm ơn họ cách nào?",
 };
 
-const DEMO_ASK_RESPONSE: QuickAskResult = {
-  reference: "Romans 12:19",
-  meaningEn:
-    "St. Paul reminds us that holding onto anger or trying to 'get even' keeps us trapped. Leaving justice to God frees your heart so you aren't controlled by someone else's mistake.",
-  meaningVn:
-    "Thánh Phao-lô nhắc rằng cứ ôm hận hay tìm cách 'trả đũa' chỉ làm mình mệt mỏi. Trao công lý cho Chúa giúp lòng mình được tự do, không bị lỗi lầm của người khác điều khiển.",
-  exampleEn:
-    "At work, when a coworker takes credit for your effort, you don't need to gossip or retaliate in the group chat. Stay calm, document your work clearly, and let your integrity speak.",
-  exampleVn:
-    "Ở chỗ làm, nếu đồng nghiệp nhận công về phần mình, bạn không cần nói xấu hay đáp trả trên nhóm chat. Hãy bình tĩnh, ghi nhận rõ công việc của mình và để sự chân thành lên tiếng.",
-  actionEn:
-    "Pause for 10 seconds before replying to that frustrating text or email today. Answer with calm facts, not heat.",
-  actionVn:
-    "Dừng lại 10 giây trước khi trả lời tin nhắn hay email khiến bạn bực mình hôm nay. Trả lời bằng sự bình tĩnh, không nóng nảy.",
-};
+function getUsccbVerseUrl(reference: string): string {
+  const match = reference
+    .trim()
+    .match(/^([1-3]?\s*[A-Za-zÀ-ỹ]+)\s+(\d+)(?:[:.,]\s*(\d+))?/);
+  if (!match) return "https://bible.usccb.org/bible";
+
+  let book = match[1].toLowerCase().replace(/\s+/g, "");
+  const chapter = match[2];
+  const verse = match[3];
+
+  const bookMap: Record<string, string> = {
+    roma: "romans",
+    rm: "romans",
+    giang: "john",
+    ga: "john",
+    jn: "john",
+    mt: "matthew",
+    lk: "luke",
+    mk: "mark",
+    ps: "psalms",
+    psalm: "psalms",
+    proverb: "proverbs",
+    cor: "1corinthians",
+  };
+  if (bookMap[book]) book = bookMap[book];
+
+  return verse
+    ? `https://bible.usccb.org/bible/${book}/${chapter}?${verse}`
+    : `https://bible.usccb.org/bible/${book}/${chapter}`;
+}
 
 export default function HomePage() {
   const [lang, setLang] = useState<LanguageMode>("BOTH");
   const [query, setQuery] = useState("");
+  const [customMode, setCustomMode] = useState(false);
   const [askResult, setAskResult] = useState<QuickAskResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedToday, setCopiedToday] = useState(false);
+  const [copiedAsk, setCopiedAsk] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Stop any playing audio if user leaves the page
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const stopAudio = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingId(null);
+  };
+
+  const toggleAudio = (id: string, textEn: string, textVn: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      alert("Sorry, your browser does not support built-in audio reading.");
+      return;
+    }
+
+    if (speakingId === id) {
+      stopAudio();
+      return;
+    }
+
+    stopAudio();
+    setSpeakingId(id);
+
+    const queue: { text: string; lang: string }[] = [];
+    if (lang === "EN" || lang === "BOTH") {
+      queue.push({ text: textEn, lang: "en-US" });
+    }
+    if (lang === "VN" || lang === "BOTH") {
+      queue.push({ text: textVn, lang: "vi-VN" });
+    }
+
+    const speakNext = (index: number) => {
+      if (index >= queue.length) {
+        setSpeakingId(null);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(queue[index].text);
+      utterance.lang = queue[index].lang;
+      utterance.rate = 0.92; // slightly slower, warm pace for seniors
+      utterance.onend = () => speakNext(index + 1);
+      utterance.onerror = () => setSpeakingId(null);
+      window.speechSynthesis.speak(utterance);
+    };
+
+    speakNext(0);
+  };
+
+  const runSearch = async (textToSearch: string) => {
+    if (!textToSearch.trim()) return;
+    stopAudio();
+    setCustomMode(false);
+    setQuery(textToSearch);
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/quick-ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: textToSearch }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Something went wrong. Please try again.");
+        return;
+      }
+      setAskResult(data);
+    } catch {
+      alert("Could not connect. Please check your internet connection.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleWriteYourOwn = () => {
+    stopAudio();
+    setCustomMode(true);
+    setQuery("");
+    setAskResult(null);
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 50);
+  };
 
   const handleQuickAsk = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!query.trim()) return;
-    setIsLoading(true);
-    // Simulated response for MVP wireframe; swap with /api/quick-ask route next
-    setTimeout(() => {
-      setAskResult(DEMO_ASK_RESPONSE);
-      setIsLoading(false);
-    }, 400);
+    runSearch(query);
   };
 
-  const handleShareCopy = async () => {
+  const handleCopyAsk = async () => {
+    if (!askResult) return;
+    const text = `ViaGospel • ${askResult.reference}\n\n${askResult.meaningEn}\n\n${askResult.meaningVn}\n\nOne Small Step:\n${askResult.actionEn}\n${askResult.actionVn}\n\nhttps://viagospel.com`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAsk(true);
+      setTimeout(() => setCopiedAsk(false), 2500);
+    } catch {
+      alert("Copy failed—please select and copy manually.");
+    }
+  };
+
+  const handleShareToday = async () => {
     const shareText = `ViaGospel • ${SAMPLE_TODAY.date}\n(${SAMPLE_TODAY.citations})\n\n${SAMPLE_TODAY.explainEn}\n\n${SAMPLE_TODAY.explainVn}\n\nFamily Question / Câu hỏi bàn ăn:\n${SAMPLE_TODAY.dinnerPromptEn}\n\nRead more: https://viagospel.com`;
     try {
       await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      setCopiedToday(true);
+      setTimeout(() => setCopiedToday(false), 2500);
     } catch {
       alert("Copy failed—please select and copy the text manually.");
     }
@@ -88,29 +218,40 @@ export default function HomePage() {
   const showEn = lang === "EN" || lang === "BOTH";
   const showVn = lang === "VN" || lang === "BOTH";
 
+  const todayAudioEn = `${SAMPLE_TODAY.feastEn}. In 30 seconds: ${SAMPLE_TODAY.summaryEn}. How to explain it: ${SAMPLE_TODAY.explainEn}`;
+  const todayAudioVn = `${SAMPLE_TODAY.feastVn}. Tóm tắt 30 giây: ${SAMPLE_TODAY.summaryVn}. Cách kể lại: ${SAMPLE_TODAY.explainVn}`;
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-stone-900 font-sans">
+    <div className="min-h-screen bg-gradient-to-b from-[#FAF7F2] via-[#FBF9F5] to-[#F4EFE6] text-stone-900">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-10 bg-[#FAF8F5]/95 backdrop-blur border-b border-stone-200">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-amber-900">
-              ViaGospel
-            </h1>
-            <p className="text-[11px] text-stone-500 leading-none">
-              Walk the Gospel Daily • Sống Lời Chúa Hằng Ngày
-            </p>
+      <header className="sticky top-0 z-20 bg-[#FAF7F2]/90 backdrop-blur-md border-b border-stone-200/80">
+        <div className="max-w-2xl mx-auto px-5 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-800 to-amber-950 flex items-center justify-center shadow-sm">
+              <span className="text-amber-100 font-serif font-bold text-sm">✝</span>
+            </div>
+            <div>
+              <h1 className="font-serif text-lg font-bold tracking-tight text-amber-950 leading-tight">
+                ViaGospel
+              </h1>
+              <p className="text-[11px] text-stone-500 leading-none mt-0.5">
+                Walk the Gospel Daily • Sống Lời Chúa
+              </p>
+            </div>
           </div>
 
           {/* Language Toggle Pill */}
-          <div className="inline-flex rounded-full bg-stone-200/80 p-0.5 text-xs font-medium">
+          <div className="inline-flex rounded-full bg-stone-200/70 p-0.5 text-xs font-semibold">
             {(["BOTH", "EN", "VN"] as LanguageMode[]).map((mode) => (
               <button
                 key={mode}
-                onClick={() => setLang(mode)}
-                className={`px-3 py-1 rounded-full transition ${
+                onClick={() => {
+                  stopAudio();
+                  setLang(mode);
+                }}
+                className={`px-3 py-1 rounded-full transition-all ${
                   lang === mode
-                    ? "bg-white text-amber-900 shadow-sm"
+                    ? "bg-white text-amber-950 shadow-sm"
                     : "text-stone-600 hover:text-stone-900"
                 }`}
               >
@@ -121,87 +262,201 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
-        {/* 2-Sentence Quick Ask Bar */}
-        <section className="bg-white rounded-2xl border border-stone-200 p-4 shadow-sm">
-          <form onSubmit={handleQuickAsk} className="space-y-2">
+      <main className="max-w-2xl mx-auto px-5 py-7 space-y-8">
+        {/* 2-Sentence Quick Ask Card + Instant Mood Pills */}
+        <section className="bg-white rounded-3xl border border-stone-200/90 p-5 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-4">
+          <form onSubmit={handleQuickAsk} className="space-y-3">
             <label
               htmlFor="quick-ask"
-              className="block text-xs font-semibold uppercase tracking-wide text-amber-800"
+              className="block font-serif text-sm font-bold text-amber-950"
             >
-              Ask a Verse or Life Situation (Max 2 Sentences)
+              Ask a Verse or Life Situation
             </label>
-            <div className="flex gap-2">
+            <p className="text-xs text-stone-500 -mt-2">
+              Type any Scripture (e.g., &ldquo;John 3:16&rdquo;) or tap how you&apos;re feeling right now.
+            </p>
+            <div className="flex gap-2.5 pt-1">
               <input
+                ref={inputRef}
                 id="quick-ask"
                 type="text"
                 maxLength={150}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='e.g., "Roma 12:19" or "Coworker took my credit"'
-                className="flex-1 rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-amber-700/30 focus:border-amber-700"
+                placeholder={
+                  customMode
+                    ? "Share what's on your heart (max 2 sentences)..."
+                    : 'e.g., "John 3:16" or "How do I forgive a coworker?"'
+                }
+                className={`flex-1 rounded-xl border px-4 py-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-800/20 focus:border-amber-800 transition ${
+                  customMode
+                    ? "border-amber-700 bg-amber-50/30"
+                    : "border-stone-300 bg-stone-50/50"
+                }`}
               />
               <button
                 type="submit"
                 disabled={isLoading || !query.trim()}
-                className="px-4 py-2.5 rounded-xl bg-amber-900 text-white text-sm font-medium hover:bg-amber-800 disabled:opacity-50 transition"
+                className="px-5 py-3 rounded-xl bg-amber-900 text-amber-50 text-sm font-semibold shadow-sm hover:bg-amber-800 disabled:opacity-50 transition"
               >
                 {isLoading ? "..." : "Ask"}
               </button>
             </div>
-            <div className="flex justify-between text-[11px] text-stone-400">
+            <div className="flex justify-between text-[11px] text-stone-400 px-0.5">
               <span>Free tier: 3 quick asks per day</span>
               <span>{query.length}/150</span>
             </div>
           </form>
 
-          {/* 3-Card Quick Ask Output */}
-          {askResult && (
-            <div className="mt-4 pt-4 border-t border-stone-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-amber-900">
-                  Practical Breakdown • {askResult.reference}
-                </span>
+          {/* One-Tap Instant Mood Pills */}
+          <div className="pt-1">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-2">
+              How are you feeling today? • Tâm trạng hôm nay
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {MOOD_PILLS.map((pill) => (
                 <button
-                  onClick={() => setAskResult(null)}
-                  className="text-xs text-stone-400 hover:text-stone-600"
+                  key={pill.query}
+                  type="button"
+                  onClick={() => runSearch(pill.query)}
+                  className="text-xs font-medium px-3 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200/80 transition"
                 >
-                  Clear
+                  {lang === "VN"
+                    ? pill.labelVn
+                    : lang === "EN"
+                    ? pill.labelEn
+                    : `${pill.labelEn} • ${pill.labelVn}`}
                 </button>
+              ))}
+
+              <button
+                type="button"
+                onClick={handleWriteYourOwn}
+                className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 text-amber-900 border border-dashed border-amber-500 transition"
+              >
+                {lang === "VN"
+                  ? "✎ Tự viết cảm xúc"
+                  : lang === "EN"
+                  ? "✎ Write your own"
+                  : "✎ Write your own • Tự viết"}
+              </button>
+            </div>
+          </div>
+
+          {/* 3-Card Rich Breakdown */}
+          {askResult && (
+            <div className="mt-4 pt-5 border-t border-stone-100 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-serif text-sm font-bold text-amber-950">
+                  {askResult.safetyAlert
+                    ? "Support Resources"
+                    : `Practical Breakdown • ${askResult.reference}`}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!askResult.safetyAlert && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          toggleAudio(
+                            "ask",
+                            `${askResult.reference}. ${askResult.meaningEn} ${askResult.exampleEn} ${askResult.actionEn}`,
+                            `${askResult.reference}. ${askResult.meaningVn} ${askResult.exampleVn} ${askResult.actionVn}`
+                          )
+                        }
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+                          speakingId === "ask"
+                            ? "border-amber-800 bg-amber-900 text-amber-50"
+                            : "border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950"
+                        }`}
+                      >
+                        {speakingId === "ask" ? "■ Stop" : "▶ Listen"}
+                      </button>
+                      <a
+                        href={getUsccbVerseUrl(askResult.reference)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
+                      >
+                        Read on USCCB ↗
+                      </a>
+                      <button
+                        type="button"
+                        onClick={handleCopyAsk}
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-950 transition"
+                      >
+                        {copiedAsk ? "Copied ✓" : "Share"}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    onClick={() => {
+                      stopAudio();
+                      setAskResult(null);
+                    }}
+                    className="text-xs font-medium text-stone-400 hover:text-stone-700 transition px-1"
+                  >
+                    Clear
+                  </button>
+                </div>
               </div>
 
-              <div className="grid gap-2.5">
-                <div className="rounded-xl bg-amber-50/70 p-3 border border-amber-100">
-                  <p className="text-[11px] font-semibold uppercase text-amber-800 mb-1">
-                    1. Everyday Meaning
+              <div className="space-y-3">
+                <div className="rounded-2xl bg-amber-50/60 p-4 border border-amber-200/60">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900 mb-2">
+                    {askResult.safetyAlert ? "Please Read" : "1. Everyday Meaning"}
                   </p>
-                  {showEn && <p className="text-sm text-stone-800">{askResult.meaningEn}</p>}
+                  {showEn && (
+                    <p className="text-[14.5px] leading-relaxed text-stone-800">
+                      {askResult.meaningEn}
+                    </p>
+                  )}
                   {showVn && (
-                    <p className={`text-sm text-stone-700 italic ${showEn ? "mt-1.5" : ""}`}>
+                    <p
+                      className={`text-[14.5px] leading-relaxed text-stone-700 ${
+                        showEn ? "mt-2.5 pt-2.5 border-t border-amber-200/50 italic" : ""
+                      }`}
+                    >
                       {askResult.meaningVn}
                     </p>
                   )}
                 </div>
 
-                <div className="rounded-xl bg-stone-50 p-3 border border-stone-200/80">
-                  <p className="text-[11px] font-semibold uppercase text-stone-600 mb-1">
-                    2. Real-Life Example
+                <div className="rounded-2xl bg-stone-50/90 p-4 border border-stone-200/80">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-2">
+                    {askResult.safetyAlert ? "Help Line" : "2. Real-Life Example"}
                   </p>
-                  {showEn && <p className="text-sm text-stone-800">{askResult.exampleEn}</p>}
+                  {showEn && (
+                    <p className="text-[14.5px] leading-relaxed text-stone-800">
+                      {askResult.exampleEn}
+                    </p>
+                  )}
                   {showVn && (
-                    <p className={`text-sm text-stone-700 italic ${showEn ? "mt-1.5" : ""}`}>
+                    <p
+                      className={`text-[14.5px] leading-relaxed text-stone-700 ${
+                        showEn ? "mt-2.5 pt-2.5 border-t border-stone-200/70 italic" : ""
+                      }`}
+                    >
                       {askResult.exampleVn}
                     </p>
                   )}
                 </div>
 
-                <div className="rounded-xl bg-emerald-50/70 p-3 border border-emerald-100">
-                  <p className="text-[11px] font-semibold uppercase text-emerald-800 mb-1">
-                    3. One Small Step Today
+                <div className="rounded-2xl bg-emerald-50/60 p-4 border border-emerald-200/70">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-900 mb-2">
+                    {askResult.safetyAlert ? "Emergency" : "3. One Small Step Today"}
                   </p>
-                  {showEn && <p className="text-sm text-stone-800">{askResult.actionEn}</p>}
+                  {showEn && (
+                    <p className="text-[14.5px] leading-relaxed text-stone-800">
+                      {askResult.actionEn}
+                    </p>
+                  )}
                   {showVn && (
-                    <p className={`text-sm text-stone-700 italic ${showEn ? "mt-1.5" : ""}`}>
+                    <p
+                      className={`text-[14.5px] leading-relaxed text-stone-700 ${
+                        showEn ? "mt-2.5 pt-2.5 border-t border-emerald-200/60 italic" : ""
+                      }`}
+                    >
                       {askResult.actionVn}
                     </p>
                   )}
@@ -211,28 +466,41 @@ export default function HomePage() {
           )}
         </section>
 
-        {/* Today's Mass Reading Header */}
+        {/* Today's Mass Reading Section */}
         <section className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-amber-800">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-amber-800">
                 Today&apos;s Mass • {SAMPLE_TODAY.date}
               </p>
-              <h2 className="text-xl font-bold text-stone-900 mt-0.5">
+              <h2 className="font-serif text-2xl font-bold text-stone-900 mt-1 leading-snug">
                 {showEn ? SAMPLE_TODAY.feastEn : SAMPLE_TODAY.feastVn}
               </h2>
               {lang === "BOTH" && (
-                <p className="text-sm text-stone-600">{SAMPLE_TODAY.feastVn}</p>
+                <p className="text-sm text-stone-600 mt-0.5">{SAMPLE_TODAY.feastVn}</p>
               )}
-              <p className="text-xs text-stone-500 mt-1">{SAMPLE_TODAY.citations}</p>
+              <p className="text-xs font-medium text-stone-500 mt-1.5">
+                {SAMPLE_TODAY.citations}
+              </p>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => toggleAudio("today", todayAudioEn, todayAudioVn)}
+                className={`text-xs font-semibold px-3.5 py-2 rounded-xl border shadow-sm transition ${
+                  speakingId === "today"
+                    ? "border-amber-800 bg-amber-900 text-amber-50"
+                    : "border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950"
+                }`}
+              >
+                {speakingId === "today" ? "■ Stop Audio" : "▶ Listen"}
+              </button>
               <a
                 href={SAMPLE_TODAY.usccbUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-medium px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 transition"
+                className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
               >
                 USCCB Text ↗
               </a>
@@ -240,23 +508,26 @@ export default function HomePage() {
                 href={SAMPLE_TODAY.augustinoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-medium px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 transition"
+                className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
               >
-                Augustinô ↗
+                Augustinô (Tra Cứu) ↗
               </a>
             </div>
           </div>
 
-          {/* Card 1: In 30 Seconds */}
-          <article className="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+          <article className="bg-white rounded-3xl border border-stone-200/80 p-6 shadow-[0_4px_20px_rgb(0,0,0,0.03)] space-y-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-amber-800">
               In 30 Seconds • Tóm Tắt 30 Giây
             </h3>
-            {showEn && <p className="text-[15px] leading-relaxed text-stone-800">{SAMPLE_TODAY.summaryEn}</p>}
+            {showEn && (
+              <p className="text-[15.5px] leading-relaxed text-stone-800">
+                {SAMPLE_TODAY.summaryEn}
+              </p>
+            )}
             {showVn && (
               <p
-                className={`text-[15px] leading-relaxed text-stone-700 ${
-                  showEn ? "pt-2.5 border-t border-stone-100" : ""
+                className={`text-[15.5px] leading-relaxed text-stone-700 ${
+                  showEn ? "pt-3 border-t border-stone-100" : ""
                 }`}
               >
                 {SAMPLE_TODAY.summaryVn}
@@ -264,20 +535,19 @@ export default function HomePage() {
             )}
           </article>
 
-          {/* Card 2: How to Explain It to a Friend */}
-          <article className="bg-amber-900 text-amber-50 rounded-2xl p-5 shadow-sm space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-200">
+          <article className="bg-gradient-to-br from-amber-900 to-amber-950 text-amber-50 rounded-3xl p-6 shadow-md space-y-3">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-amber-200/90">
               How to Explain It to a Friend • Cách Kể Lại Tự Nhiên
             </h3>
             {showEn && (
-              <p className="text-[15px] leading-relaxed font-medium">
+              <p className="font-serif text-[16px] leading-relaxed">
                 &ldquo;{SAMPLE_TODAY.explainEn}&rdquo;
               </p>
             )}
             {showVn && (
               <p
                 className={`text-[15px] leading-relaxed text-amber-100/95 ${
-                  showEn ? "pt-2.5 border-t border-amber-800" : ""
+                  showEn ? "pt-3 border-t border-amber-800/80" : ""
                 }`}
               >
                 &ldquo;{SAMPLE_TODAY.explainVn}&rdquo;
@@ -285,51 +555,65 @@ export default function HomePage() {
             )}
           </article>
 
-          {/* Card 3: One Word Unpacked */}
-          <article className="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <article className="bg-white rounded-3xl border border-stone-200/80 p-6 shadow-[0_4px_20px_rgb(0,0,0,0.03)] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-stone-500">
                 One Word Unpacked
               </h3>
-              <span className="text-xs font-semibold text-amber-900 bg-amber-100/70 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-amber-950 bg-amber-100/80 px-3 py-1 rounded-full">
                 {SAMPLE_TODAY.wordTerm}
               </span>
             </div>
-            {showEn && <p className="text-sm leading-relaxed text-stone-700">{SAMPLE_TODAY.wordExplainEn}</p>}
+            {showEn && (
+              <p className="text-[15px] leading-relaxed text-stone-800">
+                {SAMPLE_TODAY.wordExplainEn}
+              </p>
+            )}
             {showVn && (
-              <p className={`text-sm leading-relaxed text-stone-600 ${showEn ? "pt-2 border-t border-stone-100" : ""}`}>
+              <p
+                className={`text-[15px] leading-relaxed text-stone-600 ${
+                  showEn ? "pt-2.5 border-t border-stone-100" : ""
+                }`}
+              >
                 {SAMPLE_TODAY.wordExplainVn}
               </p>
             )}
           </article>
 
-          {/* Card 4: Dinner Table Prompt */}
-          <article className="bg-emerald-50/60 rounded-2xl border border-emerald-200/80 p-5 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+          <article className="bg-emerald-50/70 rounded-3xl border border-emerald-200/80 p-6 space-y-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-emerald-900">
               Family Dinner Prompt • Câu Hỏi Bàn Ăn
             </h3>
-            {showEn && <p className="text-sm leading-relaxed text-stone-800">{SAMPLE_TODAY.dinnerPromptEn}</p>}
+            {showEn && (
+              <p className="text-[15px] leading-relaxed text-stone-800">
+                {SAMPLE_TODAY.dinnerPromptEn}
+              </p>
+            )}
             {showVn && (
-              <p className={`text-sm leading-relaxed text-stone-700 italic ${showEn ? "pt-1.5" : ""}`}>
+              <p
+                className={`text-[15px] leading-relaxed text-stone-700 italic ${
+                  showEn ? "pt-1.5" : ""
+                }`}
+              >
                 {SAMPLE_TODAY.dinnerPromptVn}
               </p>
             )}
             <div className="pt-2">
               <button
                 type="button"
-                onClick={handleShareCopy}
-                className="text-xs font-semibold text-emerald-900 bg-white border border-emerald-300 px-3 py-1.5 rounded-lg hover:bg-emerald-100/60 transition"
+                onClick={handleShareToday}
+                className="text-xs font-semibold text-emerald-950 bg-white border border-emerald-300 px-4 py-2 rounded-xl shadow-sm hover:bg-emerald-100/60 transition"
               >
-                {copied ? "Copied for Zalo / iMessage ✓" : "Copy & Share to Family"}
+                {copiedToday ? "Copied for Zalo / iMessage ✓" : "Copy & Share to Family"}
               </button>
             </div>
           </article>
         </section>
       </main>
 
-      {/* Transparency & Pastoral Disclaimer Footer */}
-      <footer className="max-w-2xl mx-auto px-4 py-8 text-center text-[11px] text-stone-500 space-y-1">
-        <p className="font-medium text-stone-600">ViaGospel.com</p>
+      {/* Footer */}
+      <footer className="max-w-2xl mx-auto px-5 py-9 text-center text-[11px] text-stone-500 space-y-1.5">
+        <p className="font-serif font-bold text-stone-700 text-xs">ViaGospel.com</p>
         <p>
           Study reflections and plain-language summaries are assisted by AI and intended for personal education only.
         </p>
