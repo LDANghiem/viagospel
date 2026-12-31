@@ -151,6 +151,7 @@ export default function HomePage() {
   const [copiedAsk, setCopiedAsk] = useState(false);
   const [savedItems, setSavedItems] = useState<QuickAskResult[]>([]);
   const [showSaved, setShowSaved] = useState(false);
+  const [todayMass, setTodayMass] = useState(SAMPLE_TODAY);
 
   // Audio playback state (ElevenLabs via /api/tts)
   const [hero, setHero] = useState(DAILY_HERO_VERSES[0]);
@@ -185,6 +186,19 @@ export default function HomePage() {
       } catch {
         // ignore storage read errors
       }
+      // Load today's dynamic Mass reflection based on the visitor's local date
+   const now = new Date();
+   const yyyy = now.getFullYear();
+   const mm = String(now.getMonth() + 1).padStart(2, "0");
+   const dd = String(now.getDate()).padStart(2, "0");
+   fetch(`/api/daily-mass?date=${yyyy}-${mm}-${dd}`)
+     .then((res) => (res.ok ? res.json() : null))
+     .then((data) => {
+       if (data && data.feastEn) setTodayMass(data);
+     })
+     .catch(() => {
+       // Keep SAMPLE_TODAY fallback if offline
+     });
 
   // Fetches MP3 audio from /api/tts (ElevenLabs) and plays EN, VN, or EN then VN
   const toggleAudio = async (id: string, textEn: string, textVn: string) => {
@@ -320,7 +334,7 @@ export default function HomePage() {
   };
 
   const handleShareToday = async () => {
-    const shareText = `ViaGospel • ${SAMPLE_TODAY.date}\n(${SAMPLE_TODAY.citations})\n\n${SAMPLE_TODAY.explainEn}\n\n${SAMPLE_TODAY.explainVn}\n\nFamily Question / Câu hỏi bàn ăn:\n${SAMPLE_TODAY.dinnerPromptEn}\n\nRead more: https://viagospel.com`;
+    const shareText = `ViaGospel • ${todayMass.date}\n(${todayMass.citations})\n\n${`${todayMass.explainEn}\n\n${todayMass.explainVn}\n\nFamily Question / Câu hỏi bàn ăn:\n${todayMass.dinnerPromptEn}\n${todayMass.dinnerPromptVn}`}\n\nRead more: https://viagospel.com`;
     try {
       await navigator.clipboard.writeText(shareText);
       setCopiedToday(true);
@@ -333,8 +347,8 @@ export default function HomePage() {
   const showEn = lang === "EN" || lang === "BOTH";
   const showVn = lang === "VN" || lang === "BOTH";
 
-  const todayAudioEn = `${SAMPLE_TODAY.feastEn}. In 30 seconds: ${SAMPLE_TODAY.summaryEn}. How to explain it: ${SAMPLE_TODAY.explainEn}`;
-  const todayAudioVn = `${SAMPLE_TODAY.feastVn}. Tóm tắt 30 giây: ${SAMPLE_TODAY.summaryVn}. Cách kể lại: ${SAMPLE_TODAY.explainVn}`;
+  const todayAudioEn = `${todayMass.feastEn}. In 30 seconds: ${todayMass.summaryEn}. How to explain it: ${todayMass.explainEn}`;
+  const todayAudioVn = `${todayMass.feastVn}. Tóm tắt 30 giây: ${todayMass.summaryVn}. Cách kể lại: ${todayMass.explainVn}`;
 
   const renderAudioLabel = (id: string, defaultLabel: string) => {
     if (audioLoadingId === id) return "Loading...";
@@ -578,7 +592,7 @@ export default function HomePage() {
                         Read on USCCB ↗ 
                       </a>
                       <a
-                        href={SAMPLE_TODAY.vietCatholicUrl}
+                        href={todayMass.vietCatholicUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
@@ -708,16 +722,16 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-amber-800">
-                Today&apos;s Mass • {SAMPLE_TODAY.date}
+                Today&apos;s Mass • {todayMass.date}
               </p>
               <h2 className="font-serif text-2xl font-bold text-stone-900 mt-1 leading-snug">
-                {showEn ? SAMPLE_TODAY.feastEn : SAMPLE_TODAY.feastVn}
+                {showEn ? todayMass.feastEn : todayMass.feastVn}
               </h2>
               {lang === "BOTH" && (
-                <p className="text-sm text-stone-600 mt-0.5">{SAMPLE_TODAY.feastVn}</p>
+                <p className="text-sm text-stone-600 mt-0.5">{todayMass.feastVn}</p>
               )}
               <p className="text-xs font-medium text-stone-500 mt-1.5">
-                {SAMPLE_TODAY.citations}
+                {todayMass.citations}
               </p>
             </div>
 
@@ -734,7 +748,7 @@ export default function HomePage() {
                 {renderAudioLabel("today", "▶ Listen")}
               </button>
               <a
-                href={SAMPLE_TODAY.usccbUrl}
+                href={todayMass.usccbUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
@@ -742,7 +756,7 @@ export default function HomePage() {
                 USCCB Text ↗
               </a>
               <a
-                href={SAMPLE_TODAY.vietCatholicUrl}
+                href={todayMass.vietCatholicUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs font-semibold px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
@@ -758,7 +772,7 @@ export default function HomePage() {
             </h3>
             {showEn && (
               <p className="text-[15.5px] leading-relaxed text-stone-800">
-                {SAMPLE_TODAY.summaryEn}
+                {todayMass.summaryEn}
               </p>
             )}
             {showVn && (
@@ -767,7 +781,7 @@ export default function HomePage() {
                   showEn ? "pt-3 border-t border-stone-100" : ""
                 }`}
               >
-                {SAMPLE_TODAY.summaryVn}
+                {todayMass.summaryVn}
               </p>
             )}
           </article>
@@ -778,7 +792,7 @@ export default function HomePage() {
             </h3>
             {showEn && (
               <p className="font-serif text-[16px] leading-relaxed">
-                &ldquo;{SAMPLE_TODAY.explainEn}&rdquo;
+                &ldquo;{todayMass.explainEn}&rdquo;
               </p>
             )}
             {showVn && (
@@ -787,7 +801,7 @@ export default function HomePage() {
                   showEn ? "pt-3 border-t border-amber-800/80" : ""
                 }`}
               >
-                &ldquo;{SAMPLE_TODAY.explainVn}&rdquo;
+                &ldquo;{todayMass.explainVn}&rdquo;
               </p>
             )}
           </article>
@@ -798,12 +812,12 @@ export default function HomePage() {
                 One Word Unpacked
               </h3>
               <span className="text-xs font-semibold text-amber-950 bg-amber-100/80 px-3 py-1 rounded-full">
-                {SAMPLE_TODAY.wordTerm}
+                {todayMass.wordTerm}
               </span>
             </div>
             {showEn && (
               <p className="text-[15px] leading-relaxed text-stone-800">
-                {SAMPLE_TODAY.wordExplainEn}
+                {todayMass.wordExplainEn}
               </p>
             )}
             {showVn && (
@@ -812,7 +826,7 @@ export default function HomePage() {
                   showEn ? "pt-2.5 border-t border-stone-100" : ""
                 }`}
               >
-                {SAMPLE_TODAY.wordExplainVn}
+                {todayMass.wordExplainVn}
               </p>
             )}
           </article>
@@ -823,7 +837,7 @@ export default function HomePage() {
             </h3>
             {showEn && (
               <p className="text-[15px] leading-relaxed text-stone-800">
-                {SAMPLE_TODAY.dinnerPromptEn}
+                {todayMass.dinnerPromptEn}
               </p>
             )}
             {showVn && (
@@ -832,7 +846,7 @@ export default function HomePage() {
                   showEn ? "pt-1.5" : ""
                 }`}
               >
-                {SAMPLE_TODAY.dinnerPromptVn}
+                {todayMass.dinnerPromptVn}
               </p>
             )}
             <div className="pt-2">
