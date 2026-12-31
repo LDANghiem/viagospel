@@ -37,8 +37,9 @@ export async function POST(req: Request) {
           Accept: "audio/mpeg",
         },
         body: JSON.stringify({
-          text: cleanText.slice(0, 1200), // cap length to protect your ElevenLabs character credits
-          model_id: "eleven_multilingual_v2",
+          text: cleanText.slice(0, 1200),
+          model_id: "eleven_flash_v2_5",
+          language_code: lang === "VN" ? "vi" : "en",
           voice_settings: {
             stability: 0.55,
             similarity_boost: 0.75,
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
-        "Cache-Control": "public, max-age=86400",
+        "Cache-Control": "no-store",
       },
     });
   } catch {
