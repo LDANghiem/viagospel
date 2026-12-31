@@ -1,7 +1,7 @@
 // File: app/api/daily-mass/route.ts
 // What it does: Serves today's bilingual (EN/VN) Mass reflection from Supabase.
-//               If today's date is not cached yet, generates it once via OpenAI,
-//               saves it to Supabase, and returns it for everyone visiting today.
+//               Generates rich, scholar-level reflections + ~100-word deep-dive
+//               popups once per day via OpenAI, then caches them in Supabase.
 
 import { NextResponse, connection } from "next/server";
 
@@ -25,7 +25,6 @@ function formatDisplayDate(dateStr: string): string {
 export async function GET(req: Request) {
   await connection();
   try {
-    
     const { searchParams } = new URL(req.url);
     const paramDate = searchParams.get("date");
 
@@ -37,7 +36,7 @@ export async function GET(req: Request) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    // 1. Check Supabase daily_mass table first
+    // 1. Check Supabase daily_mass table first (cache version v2 with deep-dive popups)
     if (supabaseUrl && supabaseKey) {
       try {
         const res = await fetch(
@@ -53,7 +52,12 @@ export async function GET(req: Request) {
 
         if (res.ok) {
           const rows = await res.json();
-          if (Array.isArray(rows) && rows.length > 0 && rows[0]?.data) {
+          if (
+            Array.isArray(rows) &&
+            rows.length > 0 &&
+            rows[0]?.data &&
+            rows[0].data.summaryDeepEn
+          ) {
             return NextResponse.json(rows[0].data);
           }
         }
@@ -62,7 +66,7 @@ export async function GET(req: Request) {
       }
     }
 
-    // 2. Not cached yet -> generate today's reflection once with OpenAI
+    // 2. Not cached (or missing deep-dive fields) -> generate once with OpenAI
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -74,23 +78,35 @@ export async function GET(req: Request) {
     const displayDate = formatDisplayDate(dateStr);
     const usccbUrl = getUsccbUrl(dateStr);
 
-    const systemPrompt = `You are a warm, faithful Catholic liturgy companion for ViaGospel.
+    const systemPrompt = `You are a gifted Catholic biblical scholar and warm homilist writing for ViaGospel.
+Avoid generic clichés like "Today we reflect on the importance of..." or "Jesus reminds us to be good."
+Instead, make readers say "WOW—I never saw that before!" by weaving in:
+- Vivid first-century Jewish/Roman historical context
+- Surprising paradoxes or emotional details in the Gospel
+- Authentic Greek or Hebrew root meanings
+- Honest, grounded Catholic wisdom for modern life
+
 For the Catholic liturgical date ${displayDate} (${dateStr}), return valid JSON ONLY (no markdown fences) with this exact structure:
 {
-  "feastEn": "Official liturgical day name in English (e.g. 'Seventh Day within the Octave of Christmas')",
-  "feastVn": "Vietnamese Catholic liturgical day name (e.g. 'Ngày thứ bảy trong Tuần Bát Nhật Giáng Sinh')",
+  "feastEn": "Official liturgical day name in English",
+  "feastVn": "Vietnamese Catholic liturgical day name",
   "citations": "First Reading • Gospel (e.g. '1 John 2:18–21 • John 1:1–18')",
-  "summaryEn": "2-3 warm sentences summarizing today's Gospel in everyday English.",
-  "summaryVn": "2-3 warm sentences summarizing today's Gospel in natural Vietnamese Catholic phrasing.",
-  "explainEn": "2 sentences explaining how to share this Gospel naturally with a friend.",
-  "explainVn": "2 sentences in natural Vietnamese explaining how to share this Gospel naturally.",
-  "wordTerm": "Key biblical term in English and Vietnamese (e.g. 'Word (Ngôi Lời)')",
-  "wordExplainEn": "1-2 clear sentences unpacking that word in English.",
-  "wordExplainVn": "1-2 clear sentences unpacking that word in Vietnamese.",
-  "dinnerPromptEn": "1 thoughtful family dinner question inspired by today's reading in English.",
-  "dinnerPromptVn": "1 thoughtful family dinner question in Vietnamese."
-}
-Keep the tone gentle, faithful, and easy to read on a phone.`;
+  "summaryEn": "2-3 punchy, unforgettable sentences summarizing the heart of today's Gospel in everyday English.",
+  "summaryVn": "2-3 punchy, warm sentences in natural Vietnamese Catholic phrasing.",
+  "summaryDeepEn": "Around 100 words of rich Catholic biblical reflection: unpack the historical setting, a hidden detail most people miss, and why it changes how we face today.",
+  "summaryDeepVn": "Khoảng 100 từ suy niệm sâu sắc bằng tiếng Việt Công giáo tự nhiên: bối cảnh lịch sử, một chi tiết ẩn ít người để ý và ý nghĩa cho cuộc sống hôm nay.",
+  "explainEn": "1-2 sharp, memorable sentences you could actually say to a skeptical or curious friend over coffee.",
+  "explainVn": "1-2 câu sắc bén, gần gũi bằng tiếng Việt để chia sẻ tự nhiên với bạn bè.",
+  "explainDeepEn": "Around 100 words giving practical Catholic insight on how to live and share this exact Gospel truth without sounding preachy.",
+  "explainDeepVn": "Khoảng 100 từ chia sẻ thực tế, sâu sắc bằng tiếng Việt về cách sống và kể lại Tin Mừng hôm nay một cách tự nhiên, không giáo điều.",
+  "wordTerm": "Key biblical word in English & Vietnamese (e.g. 'Logos / Word (Ngôi Lời)')",
+  "wordExplainEn": "1-2 crisp sentences revealing the original Greek or Hebrew nuance of that word.",
+  "wordExplainVn": "1-2 câu súc tích giải nghĩa sắc thái tiếng Hy Lạp/Do Thái gốc bằng tiếng Việt.",
+  "wordDeepEn": "Around 100 words unpacking how the original audience heard this word, its connection to the Old Testament, and its comforting meaning for us today.",
+  "wordDeepVn": "Khoảng 100 từ giải thích cách người thời xưa hiểu từ này, mối liên hệ với Cựu Ước và ý nghĩa nâng đỡ cho chúng ta hôm nay.",
+  "dinnerPromptEn": "1 thoughtful, open-ended family dinner question sparked by today's Gospel.",
+  "dinnerPromptVn": "1 câu hỏi bàn ăn sâu sắc, gợi mở bằng tiếng Việt."
+}`;
 
     const aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -100,11 +116,14 @@ Keep the tone gentle, faithful, and easy to read on a phone.`;
       },
       body: JSON.stringify({
         model: "gpt-4o-mini",
-        temperature: 0.4,
+        temperature: 0.55,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: `Generate today's Mass reflection for ${dateStr}.` },
+          {
+            role: "user",
+            content: `Generate a deeply insightful, memorable bilingual Mass reflection for ${dateStr}.`,
+          },
         ],
       }),
     });
@@ -135,11 +154,17 @@ Keep the tone gentle, faithful, and easy to read on a phone.`;
       vietCatholicUrl: "https://kpv.vn",
       summaryEn: parsed.summaryEn || "",
       summaryVn: parsed.summaryVn || "",
+      summaryDeepEn: parsed.summaryDeepEn || "",
+      summaryDeepVn: parsed.summaryDeepVn || "",
       explainEn: parsed.explainEn || "",
       explainVn: parsed.explainVn || "",
+      explainDeepEn: parsed.explainDeepEn || "",
+      explainDeepVn: parsed.explainDeepVn || "",
       wordTerm: parsed.wordTerm || "",
       wordExplainEn: parsed.wordExplainEn || "",
       wordExplainVn: parsed.wordExplainVn || "",
+      wordDeepEn: parsed.wordDeepEn || "",
+      wordDeepVn: parsed.wordDeepVn || "",
       dinnerPromptEn: parsed.dinnerPromptEn || "",
       dinnerPromptVn: parsed.dinnerPromptVn || "",
     };
