@@ -1,6 +1,6 @@
 // File: app/api/quick-ask/route.ts
 // What it does: Handles bilingual (EN/VN) Quick Ask Bible & life-situation requests
-//               via OpenAI, returning the 4-card breakdown including Short Prayer.
+//               with Supabase caching (quick_ask_cache) so repeat queries load fast.
 
 import { NextResponse } from "next/server";
 
@@ -21,6 +21,10 @@ function containsSafetyRisk(text: string): boolean {
   return SAFETY_KEYWORDS.some((kw) => lower.includes(kw));
 }
 
+function normalizeQueryKey(text: string): string {
+  return text.toLowerCase().trim().replace(/\s+/g, " ");
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -34,6 +38,7 @@ export async function POST(req: Request) {
     }
 
     const query = rawQuery.slice(0, 150);
+    const queryKey = normalizeQueryKey(query);
 
     // Immediate compassionate safety bypass
     if (containsSafetyRisk(query)) {
@@ -55,6 +60,40 @@ export async function POST(req: Request) {
       });
     }
 
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    // 1. Check Supabase cache first (instant load!)
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const cacheRes = await fetch(
+          `${supabaseUrl}/rest/v1/quick_ask_cache?query_key=eq.${encodeURIComponent(
+            queryKey
+          )}&select=result`,
+          {
+            headers: {
+              apikey: supabaseKey,
+              Authorization: `Bearer ${supabaseKey}`,
+            },
+            cache: "no-store",
+          }
+        );
+
+        if (cacheRes.ok) {
+          const rows = await cacheRes.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0]?.result) {
+            return NextResponse.json({
+              ...rows[0].result,
+              cached: true,
+            });
+          }
+        }
+      } catch (cacheErr) {
+        console.warn("Supabase cache read failed, continuing to OpenAI:", cacheErr);
+      }
+    }
+
+    // 2. Not cached yet -> call OpenAI
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -115,8 +154,7 @@ Keep the tone gentle, hopeful, and easy to read on a phone.`;
     }
 
     const parsed = JSON.parse(content);
-
-    return NextResponse.json({
+    const resultPayload = {
       reference: parsed.reference || "Scripture Reflection",
       meaningEn: parsed.meaningEn || "",
       meaningVn: parsed.meaningVn || "",
@@ -126,7 +164,30 @@ Keep the tone gentle, hopeful, and easy to read on a phone.`;
       actionVn: parsed.actionVn || "",
       prayerEn: parsed.prayerEn || "",
       prayerVn: parsed.prayerVn || "",
-    });
+    };
+
+    // 3. Save to Supabase cache for everyone else
+    if (supabaseUrl && supabaseKey) {
+      try {
+        await fetch(`${supabaseUrl}/rest/v1/quick_ask_cache`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            Prefer: "resolution=merge-duplicates",
+          },
+          body: JSON.stringify({
+            query_key: queryKey,
+            result: resultPayload,
+          }),
+        });
+      } catch (saveErr) {
+        console.warn("Supabase cache write failed:", saveErr);
+      }
+    }
+
+    return NextResponse.json(resultPayload);
   } catch (err) {
     console.error("quick-ask route error:", err);
     return NextResponse.json(
