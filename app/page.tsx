@@ -509,7 +509,15 @@ export default function HomePage() {
                         rel="noopener noreferrer"
                         className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
                       >
-                        Read on USCCB ↗
+                        Read on USCCB ↗ 
+                      </a>
+                      <a
+                        href={SAMPLE_TODAY.vietCatholicUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 shadow-sm transition"
+                      >
+                        Đọc trên KPV ↗
                       </a>
                       <button
                         type="button"
