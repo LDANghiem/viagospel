@@ -54,6 +54,7 @@ const MOOD_PILLS = [
   { label: "Depressed • Buồn nản", query: "I feel discouraged and sad today." },
   { label: "Lovesick • Buồn tình", query: "My heart hurts from a relationship." },
   { label: "Desperate • Tuyệt vọng", query: "I feel hopeless and need strength." },
+  { label: "Suffered • Đau khổ", query: "I am suffering and in deep pain today." },
   { label: "Tired • Mệt mỏi", query: "I am exhausted and need God's rest." },
 ];
 
@@ -540,8 +541,6 @@ export default function HomePage() {
         </section>
 
         {/* Main 2-Column Parchment Workspace */}
-        {/* Mobile: Ask Scripture FIRST (order-1), Today's Mass SECOND (order-2) */}
-        {/* Desktop: Today's Mass LEFT (lg:order-1), Ask Scripture RIGHT (lg:order-2) */}
         <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* TODAY'S MASS */}
@@ -730,7 +729,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleShareToday}
-                  className="font-sans text-xs font-semibold px-4 py-2 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
+                  className="font-sans text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
                 >
                   {copiedToday ? "Copied ✓" : "Copy & Share to Family"}
                 </button>
@@ -770,18 +769,18 @@ export default function HomePage() {
                   <button
                     type="submit"
                     disabled={isLoading || !query.trim()}
-                    className="font-sans w-full rounded-2xl bg-amber-900 hover:bg-amber-800 disabled:bg-stone-300 text-white font-semibold text-sm py-3 shadow-sm transition"
+                    className="font-sans w-full rounded-2xl bg-amber-900 hover:bg-amber-800 disabled:opacity-75 text-white font-semibold text-sm py-3 shadow-sm transition"
                   >
                     {isLoading ? "Searching Scripture..." : "Ask ViaGospel"}
                   </button>
                 </form>
 
-                {/* Bold Mood Pills */}
-                <div className="space-y-2 pt-1 font-sans">
+                {/* Organized 2-Column Mood Pills */}
+                <div className="space-y-2.5 pt-1 font-sans">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                     How are you feeling? • Tâm trạng
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     {MOOD_PILLS.map((pill) => (
                       <button
                         key={pill.label}
@@ -791,19 +790,19 @@ export default function HomePage() {
                           setQuery(pill.query);
                           runSearch(pill.query);
                         }}
-                        className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-900 border border-stone-300/80 shadow-xs transition"
+                        className="text-xs font-bold px-3 py-2 rounded-full bg-white hover:bg-amber-50 text-stone-900 border border-stone-300/80 shadow-xs transition text-center truncate"
                       >
                         {pill.label}
                       </button>
                     ))}
-                    <button
-                      type="button"
-                      onClick={handleWriteYourOwn}
-                      className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-stone-200/90 hover:bg-stone-300 text-stone-900 transition"
-                    >
-                      ✎ Write your own • Tự viết cảm xúc
-                    </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={handleWriteYourOwn}
+                    className="w-full text-xs font-bold px-4 py-2.5 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
+                  >
+                    ✎ Write your own • Tự viết cảm xúc
+                  </button>
                 </div>
 
                 {/* Saved Verses Drawer */}
