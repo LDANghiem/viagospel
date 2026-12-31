@@ -373,12 +373,12 @@ export default function HomePage() {
 
   return (
     <div
-      className="min-h-screen bg-cover bg-center bg-fixed text-stone-800"
+      className="min-h-screen bg-cover bg-center bg-fixed text-stone-800 font-serif"
       style={{ backgroundImage: "url('/hero-bg.jpg')" }}
     >
       <div className="min-h-screen bg-stone-950/35">
         {/* Clean, Proportional Single-Row Header */}
-        <header className="sticky top-0 z-30 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
+        <header className="sticky top-0 z-30 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-stone-200/80 shadow-sm font-sans">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             {/* Left: Brand */}
             <div className="flex items-center gap-2.5 shrink-0">
@@ -389,7 +389,7 @@ export default function HomePage() {
                 <h1 className="font-serif text-lg font-bold text-stone-900 tracking-tight">
                   ViaGospel
                 </h1>
-                <p className="text-[11px] text-stone-500 hidden sm:block">
+                <p className="font-serif text-[11px] italic text-stone-500 hidden sm:block">
                   Walk the Gospel Daily • Sống Lời Chúa
                 </p>
               </div>
@@ -525,37 +525,39 @@ export default function HomePage() {
         </header>
 
         {/* Hero Daily Verse */}
-        <section className="max-w-3xl mx-auto px-4 pt-10 pb-8 text-center">
-          <p className="font-serif text-2xl sm:text-3xl font-medium text-white drop-shadow-md leading-snug">
+        <section className="max-w-3xl mx-auto px-4 pt-9 pb-7 text-center">
+          <p className="text-2xl sm:text-3xl font-medium text-white drop-shadow-md leading-snug">
             &ldquo;{showEn ? hero.en : hero.vn}&rdquo;
           </p>
           {lang === "BOTH" && (
-            <p className="text-sm sm:text-base text-amber-100 drop-shadow-sm mt-2.5 italic">
+            <p className="text-base sm:text-lg text-amber-100 drop-shadow-sm mt-2.5 italic">
               {hero.vn}
             </p>
           )}
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-200 drop-shadow-sm mt-3.5">
+          <p className="font-sans text-xs font-bold uppercase tracking-[0.2em] text-amber-200 drop-shadow-sm mt-3.5">
             {hero.reference}
           </p>
         </section>
 
-        {/* Main 2-Column Parchment Workspace (kpv.vn-inspired) */}
+        {/* Main 2-Column Parchment Workspace */}
+        {/* Mobile: Ask Scripture FIRST (order-1), Today's Mass SECOND (order-2) */}
+        {/* Desktop: Today's Mass LEFT (lg:order-1), Ask Scripture RIGHT (lg:order-2) */}
         <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT COLUMN (7 cols): Today's Mass + 3 Deep-Dive Cards */}
-            <section className="lg:col-span-7 rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-6 sm:p-7 space-y-4">
+            {/* TODAY'S MASS */}
+            <section className="order-2 lg:order-1 lg:col-span-7 rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-6 sm:p-7 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-stone-200/80">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-900/80">
+                  <p className="font-sans text-[11px] font-bold uppercase tracking-widest text-amber-900/80">
                     Today&apos;s Mass • {todayMass.date}
                   </p>
-                  <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-stone-900 leading-snug mt-1">
+                  <h2 className="text-2xl sm:text-[26px] font-semibold text-stone-900 leading-snug mt-1">
                     {todayMass.feastEn}
                   </h2>
-                  <p className="text-sm text-stone-600 italic mt-0.5">
+                  <p className="text-base text-stone-600 italic mt-0.5">
                     {todayMass.feastVn}
                   </p>
-                  <p className="text-xs font-semibold text-amber-900 mt-2">
+                  <p className="font-sans text-xs font-semibold text-amber-900 mt-2">
                     {todayMass.citations}
                   </p>
                 </div>
@@ -570,7 +572,7 @@ export default function HomePage() {
                         `${todayMass.feastVn}. ${todayMass.summaryVn}`
                       )
                     }
-                    className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
+                    className="font-sans text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
                   >
                     {audioLoadingId === "today"
                       ? "..."
@@ -595,28 +597,28 @@ export default function HomePage() {
                 className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-5 border border-stone-200/80 shadow-sm transition flex items-start justify-between gap-3"
               >
                 <div className="space-y-2 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-amber-900">
                     In 30 Seconds • Tóm Tắt 30 Giây
                   </p>
                   {showEn && (
-                    <p className="text-[15px] leading-relaxed text-stone-800">
+                    <p className="text-[16px] leading-relaxed text-stone-900">
                       {todayMass.summaryEn}
                     </p>
                   )}
                   {showVn && (
                     <p
-                      className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                      className={`text-[15.5px] leading-relaxed text-stone-700 ${
                         showEn ? "italic" : ""
                       }`}
                     >
                       {todayMass.summaryVn}
                     </p>
                   )}
-                  <p className="text-xs font-semibold text-amber-900/90 pt-1">
+                  <p className="font-sans text-xs font-semibold text-amber-900/90 pt-1">
                     Read deeper (150 words) • Đọc thêm →
                   </p>
                 </div>
-                <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
+                <span className="font-sans text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
                   →
                 </span>
               </button>
@@ -635,28 +637,28 @@ export default function HomePage() {
                 className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-5 border border-stone-200/80 shadow-sm transition flex items-start justify-between gap-3"
               >
                 <div className="space-y-2 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-amber-900">
                     How to Explain It • Cách Kể Lại Tự Nhiên
                   </p>
                   {showEn && (
-                    <p className="font-serif text-[16.5px] leading-relaxed text-stone-900">
+                    <p className="text-[16px] leading-relaxed text-stone-900">
                       &ldquo;{todayMass.explainEn}&rdquo;
                     </p>
                   )}
                   {showVn && (
                     <p
-                      className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                      className={`text-[15.5px] leading-relaxed text-stone-700 ${
                         showEn ? "italic" : ""
                       }`}
                     >
                       &ldquo;{todayMass.explainVn}&rdquo;
                     </p>
                   )}
-                  <p className="text-xs font-semibold text-amber-900/90 pt-1">
+                  <p className="font-sans text-xs font-semibold text-amber-900/90 pt-1">
                     Read deeper (150 words) • Đọc thêm →
                   </p>
                 </div>
-                <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
+                <span className="font-sans text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
                   →
                 </span>
               </button>
@@ -676,49 +678,49 @@ export default function HomePage() {
               >
                 <div className="space-y-2 flex-1">
                   <div className="flex items-center flex-wrap gap-2">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                    <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-stone-500">
                       One Word Unpacked • Giải Nghĩa Từ Khoá
                     </p>
-                    <span className="text-xs font-semibold px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-950">
+                    <span className="font-sans text-xs font-semibold px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-950">
                       {todayMass.wordTerm}
                     </span>
                   </div>
                   {showEn && (
-                    <p className="text-[15px] leading-relaxed text-stone-800">
+                    <p className="text-[16px] leading-relaxed text-stone-900">
                       {todayMass.wordExplainEn}
                     </p>
                   )}
                   {showVn && (
                     <p
-                      className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                      className={`text-[15.5px] leading-relaxed text-stone-700 ${
                         showEn ? "italic" : ""
                       }`}
                     >
                       {todayMass.wordExplainVn}
                     </p>
                   )}
-                  <p className="text-xs font-semibold text-amber-900/90 pt-1">
+                  <p className="font-sans text-xs font-semibold text-amber-900/90 pt-1">
                     Read deeper (150 words) • Đọc thêm →
                   </p>
                 </div>
-                <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
+                <span className="font-sans text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
                   →
                 </span>
               </button>
 
               {/* Family Dinner Prompt */}
               <div className="rounded-2xl bg-stone-100/90 p-5 border border-stone-200/75 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-stone-500">
                   Family Dinner Prompt • Câu Hỏi Bàn Ăn
                 </p>
                 {showEn && (
-                  <p className="text-[15px] leading-relaxed text-stone-900 font-medium">
+                  <p className="text-[16px] leading-relaxed text-stone-900 font-medium">
                     {todayMass.dinnerPromptEn}
                   </p>
                 )}
                 {showVn && (
                   <p
-                    className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                    className={`text-[15.5px] leading-relaxed text-stone-700 ${
                       showEn ? "italic" : ""
                     }`}
                   >
@@ -728,25 +730,25 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={handleShareToday}
-                  className="text-xs font-semibold px-4 py-2 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
+                  className="font-sans text-xs font-semibold px-4 py-2 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
                 >
                   {copiedToday ? "Copied ✓" : "Copy & Share to Family"}
                 </button>
               </div>
             </section>
 
-            {/* RIGHT COLUMN (5 cols): 10/10 Find a Verse Card + Quick Links */}
-            <aside className="lg:col-span-5 space-y-6">
-              {/* 10/10 Find a Verse or Situation Card */}
+            {/* ASK SCRIPTURE + QUICK LINKS */}
+            <aside className="order-1 lg:order-2 lg:col-span-5 space-y-6">
+              {/* Find a Verse or Situation Card */}
               <div className="rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-6 space-y-4">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-900">
+                  <p className="font-sans text-[11px] font-bold uppercase tracking-widest text-amber-900">
                     Find a Verse or Situation
                   </p>
-                  <h3 className="font-serif text-xl font-bold text-stone-900 mt-0.5">
+                  <h3 className="text-xl font-bold text-stone-900 mt-0.5">
                     Ask Scripture • Tìm Lời Chúa
                   </h3>
-                  <p className="text-sm text-stone-600 mt-1">
+                  <p className="text-[15px] text-stone-600 mt-1">
                     Type a verse (e.g., &ldquo;John 3:16&rdquo;) or tap how your heart feels right now.
                   </p>
                 </div>
@@ -763,19 +765,19 @@ export default function HomePage() {
                         ? "How are you feeling today?"
                         : 'e.g., "John 3:16" or "How do I forgive?"'
                     }
-                    className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/35 shadow-inner"
+                    className="font-sans w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/35 shadow-inner"
                   />
                   <button
                     type="submit"
                     disabled={isLoading || !query.trim()}
-                    className="w-full rounded-2xl bg-amber-900 hover:bg-amber-800 disabled:bg-stone-300 text-white font-semibold text-sm py-3 shadow-sm transition"
+                    className="font-sans w-full rounded-2xl bg-amber-900 hover:bg-amber-800 disabled:bg-stone-300 text-white font-semibold text-sm py-3 shadow-sm transition"
                   >
                     {isLoading ? "Searching Scripture..." : "Ask ViaGospel"}
                   </button>
                 </form>
 
-                {/* Mood Pills */}
-                <div className="space-y-2 pt-1">
+                {/* Bold Mood Pills */}
+                <div className="space-y-2 pt-1 font-sans">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                     How are you feeling? • Tâm trạng
                   </p>
@@ -789,7 +791,7 @@ export default function HomePage() {
                           setQuery(pill.query);
                           runSearch(pill.query);
                         }}
-                        className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-800 border border-stone-200/90 shadow-xs transition"
+                        className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-900 border border-stone-300/80 shadow-xs transition"
                       >
                         {pill.label}
                       </button>
@@ -797,7 +799,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={handleWriteYourOwn}
-                      className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-stone-900 transition"
+                      className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-stone-200/90 hover:bg-stone-300 text-stone-900 transition"
                     >
                       ✎ Write your own
                     </button>
@@ -806,7 +808,7 @@ export default function HomePage() {
 
                 {/* Saved Verses Drawer */}
                 {savedItems.length > 0 && (
-                  <div className="pt-3 border-t border-stone-200/80">
+                  <div className="pt-3 border-t border-stone-200/80 font-sans">
                     <button
                       type="button"
                       onClick={() => setShowSaved((prev) => !prev)}
@@ -847,10 +849,10 @@ export default function HomePage() {
                 {askResult && (
                   <div className="pt-4 border-t border-stone-200/80 space-y-3">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <h4 className="font-serif text-lg font-bold text-stone-900">
+                      <h4 className="text-lg font-bold text-stone-900">
                         {askResult.reference}
                       </h4>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 font-sans">
                         {!askResult.safetyAlert && (
                           <>
                             <button
@@ -905,19 +907,19 @@ export default function HomePage() {
 
                     <div className="space-y-2.5">
                       <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+                        <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
                           {askResult.safetyAlert
                             ? "You Are Not Alone"
                             : "1. What It Means • Ý Nghĩa"}
                         </p>
                         {showEn && (
-                          <p className="text-sm leading-relaxed text-stone-800">
+                          <p className="text-[15px] leading-relaxed text-stone-900">
                             {askResult.meaningEn}
                           </p>
                         )}
                         {showVn && (
                           <p
-                            className={`text-sm leading-relaxed text-stone-600 ${
+                            className={`text-[15px] leading-relaxed text-stone-700 ${
                               showEn
                                 ? "mt-2 pt-2 border-t border-stone-100 italic"
                                 : ""
@@ -929,19 +931,19 @@ export default function HomePage() {
                       </div>
 
                       <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                        <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
                           {askResult.safetyAlert
                             ? "Support & Helplines"
                             : "2. Real-Life Example • Ví Dụ"}
                         </p>
                         {showEn && (
-                          <p className="text-sm leading-relaxed text-stone-800">
+                          <p className="text-[15px] leading-relaxed text-stone-900">
                             {askResult.exampleEn}
                           </p>
                         )}
                         {showVn && (
                           <p
-                            className={`text-sm leading-relaxed text-stone-600 ${
+                            className={`text-[15px] leading-relaxed text-stone-700 ${
                               showEn
                                 ? "mt-2 pt-2 border-t border-stone-100 italic"
                                 : ""
@@ -953,19 +955,19 @@ export default function HomePage() {
                       </div>
 
                       <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
+                        <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
                           {askResult.safetyAlert
                             ? "Emergency"
                             : "3. One Small Step • Thực Hành"}
                         </p>
                         {showEn && (
-                          <p className="text-sm leading-relaxed text-stone-800">
+                          <p className="text-[15px] leading-relaxed text-stone-900">
                             {askResult.actionEn}
                           </p>
                         )}
                         {showVn && (
                           <p
-                            className={`text-sm leading-relaxed text-stone-600 ${
+                            className={`text-[15px] leading-relaxed text-stone-700 ${
                               showEn
                                 ? "mt-2 pt-2 border-t border-stone-100 italic"
                                 : ""
@@ -979,17 +981,17 @@ export default function HomePage() {
                       {!askResult.safetyAlert &&
                         (askResult.prayerEn || askResult.prayerVn) && (
                           <div className="rounded-2xl bg-amber-50/80 p-3.5 border border-amber-200/60">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+                            <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
                               4. Short Prayer • Lời Nguyện
                             </p>
                             {showEn && askResult.prayerEn && (
-                              <p className="text-sm leading-relaxed text-stone-800">
+                              <p className="text-[15px] leading-relaxed text-stone-900">
                                 {askResult.prayerEn}
                               </p>
                             )}
                             {showVn && askResult.prayerVn && (
                               <p
-                                className={`text-sm leading-relaxed text-stone-700 ${
+                                className={`text-[15px] leading-relaxed text-stone-700 ${
                                   showEn
                                     ? "mt-2 pt-2 border-t border-amber-200/50 italic"
                                     : ""
@@ -1007,7 +1009,7 @@ export default function HomePage() {
 
               {/* kpv.vn-Style Quick Links Card */}
               <div className="rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-5 space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-stone-500 px-2 pb-1">
+                <p className="font-sans text-[11px] font-bold uppercase tracking-widest text-stone-500 px-2 pb-1">
                   Quick Links • Truy Cập Nhanh
                 </p>
 
@@ -1018,14 +1020,14 @@ export default function HomePage() {
                   className="flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-amber-50/60 px-4 py-3 border border-stone-200/75 transition group"
                 >
                   <div>
-                    <p className="font-serif text-[15px] font-semibold text-stone-900">
+                    <p className="text-[15.5px] font-semibold text-stone-900">
                       📍 Catholic Mass Times
                     </p>
-                    <p className="text-xs text-stone-500">
+                    <p className="font-sans text-xs text-stone-500">
                       Find nearby churches &amp; schedules
                     </p>
                   </div>
-                  <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
+                  <span className="font-sans text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
                     →
                   </span>
                 </a>
@@ -1037,14 +1039,14 @@ export default function HomePage() {
                   className="flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-amber-50/60 px-4 py-3 border border-stone-200/75 transition group"
                 >
                   <div>
-                    <p className="font-serif text-[15px] font-semibold text-stone-900">
+                    <p className="text-[15.5px] font-semibold text-stone-900">
                       📖 Daily Readings (USCCB)
                     </p>
-                    <p className="text-xs text-stone-500">
+                    <p className="font-sans text-xs text-stone-500">
                       Full official English liturgy text
                     </p>
                   </div>
-                  <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
+                  <span className="font-sans text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
                     →
                   </span>
                 </a>
@@ -1056,14 +1058,14 @@ export default function HomePage() {
                   className="flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-amber-50/60 px-4 py-3 border border-stone-200/75 transition group"
                 >
                   <div>
-                    <p className="font-serif text-[15px] font-semibold text-stone-900">
+                    <p className="text-[15.5px] font-semibold text-stone-900">
                       🇻🇳 Kinh Thánh Tiếng Việt
                     </p>
-                    <p className="text-xs text-stone-500">
+                    <p className="font-sans text-xs text-stone-500">
                       Bài đọc &amp; Các Giờ Kinh Phụng Vụ (KPV)
                     </p>
                   </div>
-                  <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
+                  <span className="font-sans text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
                     →
                   </span>
                 </a>
@@ -1073,7 +1075,7 @@ export default function HomePage() {
         </main>
 
         {/* Footer */}
-        <footer className="bg-stone-950/75 backdrop-blur-md border-t border-white/15 py-7 px-4 text-center">
+        <footer className="bg-stone-950/75 backdrop-blur-md border-t border-white/15 py-7 px-4 text-center font-sans">
           <div className="max-w-2xl mx-auto space-y-1.5">
             <p className="font-serif text-sm font-semibold text-amber-200">
               ViaGospel.com
@@ -1100,10 +1102,10 @@ export default function HomePage() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-900">
+                <p className="font-sans text-[11px] font-bold uppercase tracking-widest text-amber-900">
                   {deepModal.eyebrow}
                 </p>
-                <h3 className="font-serif text-2xl font-bold text-stone-900 mt-1">
+                <h3 className="text-2xl font-bold text-stone-900 mt-1">
                   {deepModal.title}
                 </h3>
               </div>
@@ -1111,20 +1113,20 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setDeepModal(null)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-700 flex items-center justify-center text-sm font-bold shrink-0"
+                className="font-sans w-8 h-8 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-700 flex items-center justify-center text-sm font-bold shrink-0"
               >
                 ×
               </button>
             </div>
 
             {showEn && (
-              <p className="text-[15.5px] leading-relaxed text-stone-800">
+              <p className="text-[16px] leading-relaxed text-stone-900">
                 {deepModal.bodyEn}
               </p>
             )}
             {showVn && (
               <p
-                className={`text-[15px] leading-relaxed text-stone-700 ${
+                className={`text-[15.5px] leading-relaxed text-stone-700 ${
                   showEn ? "pt-4 border-t border-stone-200 italic" : ""
                 }`}
               >
@@ -1132,7 +1134,7 @@ export default function HomePage() {
               </p>
             )}
 
-            <p className="text-[11px] text-stone-400 text-center pt-2">
+            <p className="font-sans text-[11px] text-stone-400 text-center pt-2">
               Tap anywhere outside to close • Chạm ra ngoài để đóng
             </p>
           </div>
