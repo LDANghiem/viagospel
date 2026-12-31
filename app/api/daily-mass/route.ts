@@ -3,10 +3,9 @@
 //               If today's date is not cached yet, generates it once via OpenAI,
 //               saves it to Supabase, and returns it for everyone visiting today.
 
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 
 function getUsccbUrl(dateStr: string): string {
-  // dateStr format: YYYY-MM-DD -> MMDDYY.cfm
   const [yyyy, mm, dd] = dateStr.split("-");
   const yy = yyyy.slice(2);
   return `https://bible.usccb.org/bible/readings/${mm}${dd}${yy}.cfm`;
@@ -24,11 +23,12 @@ function formatDisplayDate(dateStr: string): string {
 }
 
 export async function GET(req: Request) {
+  await connection();
   try {
+    
     const { searchParams } = new URL(req.url);
-    const paramDate = searchParams.get("date"); // YYYY-MM-DD from client local time
+    const paramDate = searchParams.get("date");
 
-    // Fallback to UTC date if client doesn't send ?date=
     const dateStr =
       paramDate && /^\d{4}-\d{2}-\d{2}$/.test(paramDate)
         ? paramDate

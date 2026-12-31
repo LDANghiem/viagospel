@@ -170,35 +170,36 @@ export default function HomePage() {
     setAudioLoadingId(null);
   };
 
-  useEffect(() => {
+ useEffect(() => {
     const timer = setTimeout(() => {
       setHero(getTodayHeroVerse());
+
+      try {
+        const raw = localStorage.getItem("viagospel_saved");
+        if (raw) setSavedItems(JSON.parse(raw));
+      } catch {
+        // ignore storage read errors
+      }
+
+      // Load today's dynamic Mass reflection based on the visitor's local date
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      fetch(`/api/daily-mass?date=${yyyy}-${mm}-${dd}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && data.feastEn) setTodayMass(data);
+        })
+        .catch(() => {
+          // Keep SAMPLE_TODAY fallback if offline
+        });
     }, 0);
     return () => {
       clearTimeout(timer);
       stopAudio();
     };
   }, []);
-
-  try {
-        const raw = localStorage.getItem("viagospel_saved");
-        if (raw) setSavedItems(JSON.parse(raw));
-      } catch {
-        // ignore storage read errors
-      }
-      // Load today's dynamic Mass reflection based on the visitor's local date
-   const now = new Date();
-   const yyyy = now.getFullYear();
-   const mm = String(now.getMonth() + 1).padStart(2, "0");
-   const dd = String(now.getDate()).padStart(2, "0");
-   fetch(`/api/daily-mass?date=${yyyy}-${mm}-${dd}`)
-     .then((res) => (res.ok ? res.json() : null))
-     .then((data) => {
-       if (data && data.feastEn) setTodayMass(data);
-     })
-     .catch(() => {
-       // Keep SAMPLE_TODAY fallback if offline
-     });
 
   // Fetches MP3 audio from /api/tts (ElevenLabs) and plays EN, VN, or EN then VN
   const toggleAudio = async (id: string, textEn: string, textVn: string) => {
