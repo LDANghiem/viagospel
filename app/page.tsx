@@ -722,16 +722,16 @@ export default function HomePage() {
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-amber-800">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-200 drop-shadow-sm mb-1">
                 Today&apos;s Mass • {todayMass.date}
               </p>
-              <h2 className="font-serif text-2xl font-bold text-stone-900 mt-1 leading-snug">
-                {showEn ? todayMass.feastEn : todayMass.feastVn}
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white drop-shadow-md leading-tight">
+                {todayMass.feastEn}
               </h2>
-              {lang === "BOTH" && (
-                <p className="text-sm text-stone-600 mt-0.5">{todayMass.feastVn}</p>
-              )}
-              <p className="text-xs font-medium text-stone-500 mt-1.5">
+              <p className="text-sm sm:text-base font-medium text-amber-100 drop-shadow-sm mt-1 italic">
+                {todayMass.feastVn}
+              </p>
+              <p className="text-xs font-semibold text-stone-100 drop-shadow-sm mt-2">
                 {todayMass.citations}
               </p>
             </div>
@@ -864,14 +864,18 @@ export default function HomePage() {
       </main>
 
       {/* Footer */}
-      <footer className="max-w-2xl mx-auto px-5 py-9 text-center text-[11px] text-stone-500 space-y-1.5">
-        <p className="font-serif font-bold text-stone-700 text-xs">ViaGospel.com</p>
-        <p>
-          Study reflections and plain-language summaries are assisted by AI and intended for personal education only.
-        </p>
-        <p>
-          Not an official publication of the USCCB or the Holy See. For sacramental, moral, or crisis guidance, please speak with your parish priest or a licensed professional.
-        </p>
+      <footer className="mt-12 bg-stone-950/70 backdrop-blur-md border-t border-white/15 py-8 px-4 text-center">
+        <div className="max-w-2xl mx-auto space-y-2">
+          <p className="font-serif text-sm font-semibold text-amber-200">
+            ViaGospel.com
+          </p>
+          <p className="text-xs text-stone-100 leading-relaxed">
+            Daily Catholic reflections &amp; bilingual (English / Vietnamese) Scripture companion.
+          </p>
+          <p className="text-[11px] text-stone-300 leading-relaxed">
+            Not an official publication of the USCCB or the Holy See. For sacramental, moral, or crisis guidance, please speak with your parish priest or a licensed professional.
+          </p>
+        </div>
       </footer>
     </div>
   );
