@@ -149,6 +149,8 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [copiedToday, setCopiedToday] = useState(false);
   const [copiedAsk, setCopiedAsk] = useState(false);
+  const [savedItems, setSavedItems] = useState<QuickAskResult[]>([]);
+  const [showSaved, setShowSaved] = useState(false);
 
   // Audio playback state (ElevenLabs via /api/tts)
   const [hero, setHero] = useState(DAILY_HERO_VERSES[0]);
@@ -176,6 +178,13 @@ export default function HomePage() {
       stopAudio();
     };
   }, []);
+
+  try {
+        const raw = localStorage.getItem("viagospel_saved");
+        if (raw) setSavedItems(JSON.parse(raw));
+      } catch {
+        // ignore storage read errors
+      }
 
   // Fetches MP3 audio from /api/tts (ElevenLabs) and plays EN, VN, or EN then VN
   const toggleAudio = async (id: string, textEn: string, textVn: string) => {
@@ -280,7 +289,24 @@ export default function HomePage() {
     e.preventDefault();
     runSearch(query);
   };
+  
+  const isSaved = (ref: string) =>
+    savedItems.some((item) => item.reference === ref);
 
+  const toggleSaveAsk = (item: QuickAskResult) => {
+    setSavedItems((prev) => {
+      const exists = prev.some((s) => s.reference === item.reference);
+      const updated = exists
+        ? prev.filter((s) => s.reference !== item.reference)
+        : [item, ...prev].slice(0, 20); // cap at 20 saved verses
+      try {
+        localStorage.setItem("viagospel_saved", JSON.stringify(updated));
+      } catch {
+        // ignore storage write errors
+      }
+      return updated;
+    });
+  };
   const handleCopyAsk = async () => {
     if (!askResult) return;
     const text = `ViaGospel • ${askResult.reference}\n\n${askResult.meaningEn}\n\n${askResult.meaningVn}\n\nOne Small Step:\n${askResult.actionEn}\n${askResult.actionVn}\n\nShort Prayer:\n${askResult.prayerEn || ""}\n${askResult.prayerVn || ""}\n\nhttps://viagospel.com`;
@@ -475,7 +501,45 @@ export default function HomePage() {
               </button>
             </div>
           </div>
+          {/* Saved Verses Drawer (localStorage) */}
+          {savedItems.length > 0 && (
+            <div className="pt-2 border-t border-stone-100">
+              <button
+                type="button"
+                onClick={() => setShowSaved((s) => !s)}
+                className="text-xs font-semibold text-amber-900 hover:text-amber-950 flex items-center gap-1.5 transition"
+              >
+                <span>★</span>
+                <span>
+                  {showSaved ? "Hide" : "View"}{" "}
+                  {lang === "VN"
+                    ? `Câu đã lưu (${savedItems.length})`
+                    : lang === "EN"
+                    ? `Saved Verses (${savedItems.length})`
+                    : `Saved Verses • Câu đã lưu (${savedItems.length})`}
+                </span>
+              </button>
 
+              {showSaved && (
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {savedItems.map((item) => (
+                    <button
+                      key={item.reference}
+                      type="button"
+                      onClick={() => {
+                        stopAudio();
+                        setAskResult(item);
+                        setShowSaved(false);
+                      }}
+                      className="text-xs font-medium px-3 py-1.5 rounded-full bg-amber-100/70 hover:bg-amber-200/80 text-amber-950 border border-amber-300/70 transition"
+                    >
+                      {item.reference}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           {/* 3-Card Rich Breakdown */}
           {askResult && (
             <div className="mt-4 pt-5 border-t border-stone-100 space-y-4">
@@ -528,6 +592,17 @@ export default function HomePage() {
                       >
                         {copiedAsk ? "Copied ✓" : "Share"}
                       </button>
+                     <button
+                        type="button"
+                        onClick={() => toggleSaveAsk(askResult)}
+                        className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
+                          isSaved(askResult.reference)
+                            ? "border-amber-500 bg-amber-100 text-amber-950"
+                            : "border-stone-300 bg-white hover:bg-stone-50 text-stone-800"
+                        }`}
+                      >
+                        {isSaved(askResult.reference) ? "★ Saved" : "☆ Save"}
+                      </button> 
                     </>
                   )}
                   <button
