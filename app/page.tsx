@@ -17,6 +17,8 @@ interface QuickAskResult {
   exampleVn: string;
   actionEn: string;
   actionVn: string;
+  prayerEn?: string;
+  prayerVn?: string;
   safetyAlert?: boolean;
 }
 // Daily rotating verses for the Hero Banner (cycles automatically every day)
@@ -281,7 +283,7 @@ export default function HomePage() {
 
   const handleCopyAsk = async () => {
     if (!askResult) return;
-    const text = `ViaGospel • ${askResult.reference}\n\n${askResult.meaningEn}\n\n${askResult.meaningVn}\n\nOne Small Step:\n${askResult.actionEn}\n${askResult.actionVn}\n\nhttps://viagospel.com`;
+    const text = `ViaGospel • ${askResult.reference}\n\n${askResult.meaningEn}\n\n${askResult.meaningVn}\n\nOne Small Step:\n${askResult.actionEn}\n${askResult.actionVn}\n\nShort Prayer:\n${askResult.prayerEn || ""}\n${askResult.prayerVn || ""}\n\nhttps://viagospel.com`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedAsk(true);
@@ -491,8 +493,8 @@ export default function HomePage() {
                         onClick={() =>
                           toggleAudio(
                             "ask",
-                            `${askResult.reference}. ${askResult.meaningEn} ${askResult.exampleEn} ${askResult.actionEn}`,
-                            `${askResult.reference}. ${askResult.meaningVn} ${askResult.exampleVn} ${askResult.actionVn}`
+                            `${askResult.reference}. ${askResult.meaningEn} ${askResult.exampleEn} ${askResult.actionEn} ${askResult.prayerEn || ""}`,
+                            `${askResult.reference}. ${askResult.meaningVn} ${askResult.exampleVn} ${askResult.actionVn} ${askResult.prayerVn || ""}`
                           )
                         }
                         className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition ${
@@ -600,6 +602,27 @@ export default function HomePage() {
                     </p>
                   )}
                 </div>
+                {askResult.prayerEn && (
+                  <div className="rounded-2xl bg-indigo-50/60 p-4 border border-indigo-200/70">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-900 mb-2">
+                      4. Short Prayer • Lời Nguyện Ngắn
+                    </p>
+                    {showEn && (
+                      <p className="font-serif text-[14.5px] leading-relaxed text-stone-800">
+                        {askResult.prayerEn}
+                      </p>
+                    )}
+                    {showVn && askResult.prayerVn && (
+                      <p
+                        className={`font-serif text-[14.5px] leading-relaxed text-stone-700 ${
+                          showEn ? "mt-2.5 pt-2.5 border-t border-indigo-200/60 italic" : ""
+                        }`}
+                      >
+                        {askResult.prayerVn}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}
