@@ -801,7 +801,7 @@ export default function HomePage() {
                       onClick={handleWriteYourOwn}
                       className="text-xs font-bold px-3.5 py-1.5 rounded-full bg-stone-200/90 hover:bg-stone-300 text-stone-900 transition"
                     >
-                      ✎ Write your own
+                      ✎ Write your own • Tự viết cảm xúc
                     </button>
                   </div>
                 </div>
