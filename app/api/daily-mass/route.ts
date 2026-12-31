@@ -1,6 +1,6 @@
 // File: app/api/daily-mass/route.ts
 // What it does: Serves today's bilingual (EN/VN) Mass reflection from Supabase.
-//               Generates rich, scholar-level reflections + ~100-word deep-dive
+//               Generates rich, scholar-level reflections + ~150-word deep-dive
 //               popups once per day via OpenAI, then caches them in Supabase.
 
 import { NextResponse, connection } from "next/server";
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    // 1. Check Supabase daily_mass table first (cache version v2 with deep-dive popups)
+    // 1. Check Supabase daily_mass table first (cache version v3: 150-word deep dives)
     if (supabaseUrl && supabaseKey) {
       try {
         const res = await fetch(
@@ -55,8 +55,7 @@ export async function GET(req: Request) {
           if (
             Array.isArray(rows) &&
             rows.length > 0 &&
-            rows[0]?.data &&
-            rows[0].data.summaryDeepEn
+            rows[0]?.data?.cacheVersion === 3
           ) {
             return NextResponse.json(rows[0].data);
           }
@@ -66,7 +65,7 @@ export async function GET(req: Request) {
       }
     }
 
-    // 2. Not cached (or missing deep-dive fields) -> generate once with OpenAI
+    // 2. Not cached (or older version) -> generate once with OpenAI
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
@@ -90,20 +89,20 @@ For the Catholic liturgical date ${displayDate} (${dateStr}), return valid JSON 
 {
   "feastEn": "Official liturgical day name in English",
   "feastVn": "Vietnamese Catholic liturgical day name",
-  "citations": "First Reading • Gospel (e.g. '1 John 2:18–21 • John 1:1–18')",
+  "citations": "First Reading • Gospel (e.g. 'Numbers 6:22–27 • Luke 2:16–21')",
   "summaryEn": "2-3 punchy, unforgettable sentences summarizing the heart of today's Gospel in everyday English.",
   "summaryVn": "2-3 punchy, warm sentences in natural Vietnamese Catholic phrasing.",
-  "summaryDeepEn": "Around 100 words of rich Catholic biblical reflection: unpack the historical setting, a hidden detail most people miss, and why it changes how we face today.",
-  "summaryDeepVn": "Khoảng 100 từ suy niệm sâu sắc bằng tiếng Việt Công giáo tự nhiên: bối cảnh lịch sử, một chi tiết ẩn ít người để ý và ý nghĩa cho cuộc sống hôm nay.",
+  "summaryDeepEn": "Around 150 words of rich Catholic biblical reflection: unpack the historical setting, a hidden detail most people miss, a connection to the Old Testament, and why it changes how we face today.",
+  "summaryDeepVn": "Khoảng 150 từ suy niệm sâu sắc bằng tiếng Việt Công giáo tự nhiên: bối cảnh lịch sử, một chi tiết ẩn ít người để ý, mối liên hệ với Cựu Ước và ý nghĩa cho cuộc sống hôm nay.",
   "explainEn": "1-2 sharp, memorable sentences you could actually say to a skeptical or curious friend over coffee.",
   "explainVn": "1-2 câu sắc bén, gần gũi bằng tiếng Việt để chia sẻ tự nhiên với bạn bè.",
-  "explainDeepEn": "Around 100 words giving practical Catholic insight on how to live and share this exact Gospel truth without sounding preachy.",
-  "explainDeepVn": "Khoảng 100 từ chia sẻ thực tế, sâu sắc bằng tiếng Việt về cách sống và kể lại Tin Mừng hôm nay một cách tự nhiên, không giáo điều.",
+  "explainDeepEn": "Around 150 words giving practical Catholic insight on how to live and share this exact Gospel truth naturally without sounding preachy, including a concrete everyday scenario.",
+  "explainDeepVn": "Khoảng 150 từ chia sẻ thực tế, sâu sắc bằng tiếng Việt về cách sống và kể lại Tin Mừng hôm nay một cách tự nhiên, không giáo điều, kèm một tình huống đời thường.",
   "wordTerm": "Key biblical word in English & Vietnamese (e.g. 'Logos / Word (Ngôi Lời)')",
   "wordExplainEn": "1-2 crisp sentences revealing the original Greek or Hebrew nuance of that word.",
   "wordExplainVn": "1-2 câu súc tích giải nghĩa sắc thái tiếng Hy Lạp/Do Thái gốc bằng tiếng Việt.",
-  "wordDeepEn": "Around 100 words unpacking how the original audience heard this word, its connection to the Old Testament, and its comforting meaning for us today.",
-  "wordDeepVn": "Khoảng 100 từ giải thích cách người thời xưa hiểu từ này, mối liên hệ với Cựu Ước và ý nghĩa nâng đỡ cho chúng ta hôm nay.",
+  "wordDeepEn": "Around 150 words unpacking how the original audience heard this word, its Old Testament roots, how the Church understands it, and its comforting meaning for us today.",
+  "wordDeepVn": "Khoảng 150 từ giải thích cách người thời xưa hiểu từ này, cội nguồn Cựu Ước, cái nhìn của Hội Thánh và ý nghĩa nâng đỡ cho chúng ta hôm nay.",
   "dinnerPromptEn": "1 thoughtful, open-ended family dinner question sparked by today's Gospel.",
   "dinnerPromptVn": "1 câu hỏi bàn ăn sâu sắc, gợi mở bằng tiếng Việt."
 }`;
@@ -146,6 +145,7 @@ For the Catholic liturgical date ${displayDate} (${dateStr}), return valid JSON 
 
     const parsed = JSON.parse(content);
     const payload = {
+      cacheVersion: 3,
       date: displayDate,
       feastEn: parsed.feastEn || "Daily Mass Reading",
       feastVn: parsed.feastVn || "Bài đọc Thánh lễ hôm nay",
@@ -169,7 +169,6 @@ For the Catholic liturgical date ${displayDate} (${dateStr}), return valid JSON 
       dinnerPromptVn: parsed.dinnerPromptVn || "",
     };
 
-    // 3. Save to Supabase so everyone else today loads it instantly
     if (supabaseUrl && supabaseKey) {
       try {
         await fetch(`${supabaseUrl}/rest/v1/daily_mass`, {

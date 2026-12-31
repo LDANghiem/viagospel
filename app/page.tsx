@@ -123,6 +123,8 @@ const SAMPLE_TODAY: DailyMassData = {
     "Trong năm qua, bạn đã nhận ra một tia sáng âm thầm nào—ngay cả trong những tháng khó khăn nhất?",
 };
 
+const MASS_TIMES_URL = "https://www.catholicchurchtimes.com/mass-times";
+
 export default function HomePage() {
   const [lang, setLang] = useState<LanguageMode>("BOTH");
   const [query, setQuery] = useState("");
@@ -146,11 +148,6 @@ export default function HomePage() {
 
   // Deep-dive popup modal (click outside to close)
   const [deepModal, setDeepModal] = useState<DeepModalContent | null>(null);
-
-  // Find Mass Near Me modal
-  const [showMassModal, setShowMassModal] = useState(false);
-  const [zipCode, setZipCode] = useState("");
-  const [locating, setLocating] = useState(false);
 
   // Audio playback state (ElevenLabs via /api/tts)
   const [hero, setHero] = useState(DAILY_HERO_VERSES[0]);
@@ -374,72 +371,68 @@ export default function HomePage() {
     }
   };
 
-  const handleFindMassByZip = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = zipCode.trim();
-    if (!cleaned) return;
-    window.open(
-      `https://www.google.com/maps/search/Catholic+church+mass+times+near+${encodeURIComponent(
-        cleaned
-      )}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
-
-  const handleUseMyLocation = () => {
-    if (!navigator.geolocation) {
-      alert("Location isn't supported in this browser. Please enter a ZIP code.");
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        const { latitude, longitude } = pos.coords;
-        window.open(
-          `https://www.google.com/maps/search/Catholic+church+mass+times/@${latitude},${longitude},13z`,
-          "_blank",
-          "noopener,noreferrer"
-        );
-      },
-      () => {
-        setLocating(false);
-        alert("Could not access location. Please type your ZIP code instead.");
-      }
-    );
-  };
-
   return (
     <div
       className="min-h-screen bg-cover bg-center bg-fixed text-stone-800"
       style={{ backgroundImage: "url('/hero-bg.jpg')" }}
     >
-      <div className="min-h-screen bg-stone-950/30">
-        {/* Clean Sticky Header */}
-        <header className="sticky top-0 z-30 bg-[#FAF6F0]/92 backdrop-blur-md border-b border-stone-200/80">
-          <div className="max-w-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-amber-900 text-amber-50 flex items-center justify-center font-serif text-base font-bold shadow-sm">
+      <div className="min-h-screen bg-stone-950/35">
+        {/* Clean, Proportional Single-Row Header */}
+        <header className="sticky top-0 z-30 bg-[#FAF6F0]/95 backdrop-blur-md border-b border-stone-200/80 shadow-sm">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            {/* Left: Brand */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-amber-900 text-amber-50 flex items-center justify-center font-serif text-lg font-bold shadow-sm">
                 ✝
               </div>
-              <div>
-                <h1 className="font-serif text-base font-bold leading-none text-stone-900">
+              <div className="leading-tight">
+                <h1 className="font-serif text-lg font-bold text-stone-900 tracking-tight">
                   ViaGospel
                 </h1>
-                <p className="text-[10px] text-stone-500 mt-0.5">
+                <p className="text-[11px] text-stone-500 hidden sm:block">
                   Walk the Gospel Daily • Sống Lời Chúa
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center bg-stone-200/70 p-0.5 rounded-full">
+            {/* Center: Quick Actions (Desktop) */}
+            <nav className="hidden md:flex items-center gap-2">
+              <a
+                href={MASS_TIMES_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold px-3.5 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white transition shadow-sm"
+              >
+                📍 Mass Times
+              </a>
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="text-xs font-medium px-3.5 py-2 rounded-full bg-white hover:bg-amber-50 border border-stone-200 text-stone-700 transition"
+              >
+                📲 Add App
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowReminderBar((prev) => !prev)}
+                className={`text-xs font-medium px-3.5 py-2 rounded-full border transition ${
+                  reminderEnabled
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-white hover:bg-amber-50 border-stone-200 text-stone-700"
+                }`}
+              >
+                {reminderEnabled ? `🔔 ${reminderTime}` : "🔔 Reminder"}
+              </button>
+            </nav>
+
+            {/* Right: Language Switcher */}
+            <div className="flex items-center bg-stone-200/80 p-1 rounded-full shrink-0">
               {(["BOTH", "EN", "VN"] as LanguageMode[]).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setLang(mode)}
-                  className={`text-[11px] font-semibold px-2.5 py-1 rounded-full transition ${
+                  className={`text-[11px] font-bold px-3 py-1 rounded-full transition ${
                     lang === mode
                       ? "bg-white text-stone-900 shadow-sm"
                       : "text-stone-600 hover:text-stone-900"
@@ -451,39 +444,40 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Slim Quick Action Strip right at the top */}
-          <div className="max-w-2xl mx-auto px-4 pb-2 flex items-center justify-center gap-2 flex-wrap">
+          {/* Mobile-only compact pill bar */}
+          <div className="md:hidden max-w-5xl mx-auto px-4 pb-2.5 flex items-center justify-center gap-2">
+            <a
+              href={MASS_TIMES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-amber-900 text-white"
+            >
+              📍 Mass Times
+            </a>
             <button
               type="button"
               onClick={handleInstallClick}
-              className="text-[11px] font-medium px-3 py-1 rounded-full bg-white border border-stone-200/90 text-stone-700 hover:bg-amber-50 hover:border-amber-200 transition"
+              className="text-[11px] font-medium px-3 py-1.5 rounded-full bg-white border border-stone-200 text-stone-700"
             >
               📲 Add App
             </button>
             <button
               type="button"
               onClick={() => setShowReminderBar((prev) => !prev)}
-              className={`text-[11px] font-medium px-3 py-1 rounded-full border transition ${
+              className={`text-[11px] font-medium px-3 py-1.5 rounded-full border ${
                 reminderEnabled
                   ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-white border-stone-200/90 text-stone-700 hover:bg-amber-50 hover:border-amber-200"
+                  : "bg-white border-stone-200 text-stone-700"
               }`}
             >
               {reminderEnabled ? `🔔 ${reminderTime}` : "🔔 Reminder"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowMassModal(true)}
-              className="text-[11px] font-medium px-3 py-1 rounded-full bg-white border border-stone-200/90 text-stone-700 hover:bg-amber-50 hover:border-amber-200 transition"
-            >
-              📍 Find Mass • Tìm Giờ Lễ
             </button>
           </div>
 
           {/* Collapsible iOS tip */}
           {showIosTip && (
-            <div className="max-w-2xl mx-auto px-4 pb-2.5">
-              <p className="text-[11px] text-amber-950 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
+            <div className="max-w-5xl mx-auto px-4 pb-3">
+              <p className="text-xs text-amber-950 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2 text-center">
                 On iPhone/iPad: tap <strong>Share</strong> in Safari, then{" "}
                 <strong>&ldquo;Add to Home Screen.&rdquo;</strong>
               </p>
@@ -492,9 +486,11 @@ export default function HomePage() {
 
           {/* Collapsible Reminder Picker */}
           {showReminderBar && (
-            <div className="max-w-2xl mx-auto px-4 pb-2.5">
-              <div className="flex items-center justify-center gap-2 bg-white border border-stone-200 rounded-xl px-3 py-2">
-                <span className="text-[11px] text-stone-600">Daily time:</span>
+            <div className="max-w-5xl mx-auto px-4 pb-3">
+              <div className="flex items-center justify-center gap-3 bg-white border border-stone-200 rounded-xl px-4 py-2.5 max-w-sm mx-auto shadow-sm">
+                <span className="text-xs font-medium text-stone-600">
+                  Daily time:
+                </span>
                 <input
                   type="time"
                   value={reminderTime}
@@ -510,12 +506,12 @@ export default function HomePage() {
                     );
                   }}
                   aria-label="Daily reminder time"
-                  className="text-xs px-2 py-1 rounded-lg border border-stone-200 bg-stone-50 text-stone-900"
+                  className="text-xs px-2.5 py-1 rounded-lg border border-stone-200 bg-stone-50 text-stone-900"
                 />
                 <button
                   type="button"
                   onClick={handleToggleReminder}
-                  className={`text-[11px] font-semibold px-3 py-1 rounded-lg transition ${
+                  className={`text-xs font-semibold px-3.5 py-1.5 rounded-full transition ${
                     reminderEnabled
                       ? "bg-emerald-600 text-white"
                       : "bg-amber-900 text-white hover:bg-amber-800"
@@ -528,493 +524,555 @@ export default function HomePage() {
           )}
         </header>
 
-        <main className="max-w-2xl mx-auto px-4 pt-5 pb-10 space-y-5">
-          {/* Compact Daily Hero Verse */}
-          <section className="text-center px-2 py-1">
-            <p className="font-serif text-xl sm:text-2xl font-medium text-white drop-shadow leading-snug">
-              &ldquo;{showEn ? hero.en : hero.vn}&rdquo;
+        {/* Hero Daily Verse */}
+        <section className="max-w-3xl mx-auto px-4 pt-10 pb-8 text-center">
+          <p className="font-serif text-2xl sm:text-3xl font-medium text-white drop-shadow-md leading-snug">
+            &ldquo;{showEn ? hero.en : hero.vn}&rdquo;
+          </p>
+          {lang === "BOTH" && (
+            <p className="text-sm sm:text-base text-amber-100 drop-shadow-sm mt-2.5 italic">
+              {hero.vn}
             </p>
-            {lang === "BOTH" && (
-              <p className="text-xs sm:text-sm text-amber-100 drop-shadow-sm mt-1.5 italic">
-                {hero.vn}
-              </p>
-            )}
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-200 drop-shadow-sm mt-2">
-              {hero.reference}
-            </p>
-          </section>
+          )}
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-amber-200 drop-shadow-sm mt-3.5">
+            {hero.reference}
+          </p>
+        </section>
 
-          {/* Interactive First: Quick Ask Card (Silky Parchment Style) */}
-          <section className="rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-lg border border-white/70 p-5 space-y-3.5">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
-                Find a Verse or Situation • Tìm Câu Kinh Thánh
-              </p>
-              <p className="text-xs text-stone-500 mt-0.5">
-                Type a verse (e.g., &ldquo;John 3:16&rdquo;) or tap how you feel today.
-              </p>
-            </div>
+        {/* Main 2-Column Parchment Workspace (kpv.vn-inspired) */}
+        <main className="max-w-5xl mx-auto px-4 sm:px-6 pb-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* LEFT COLUMN (7 cols): Today's Mass + 3 Deep-Dive Cards */}
+            <section className="lg:col-span-7 rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-6 sm:p-7 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-stone-200/80">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-900/80">
+                    Today&apos;s Mass • {todayMass.date}
+                  </p>
+                  <h2 className="font-serif text-2xl sm:text-[26px] font-semibold text-stone-900 leading-snug mt-1">
+                    {todayMass.feastEn}
+                  </h2>
+                  <p className="text-sm text-stone-600 italic mt-0.5">
+                    {todayMass.feastVn}
+                  </p>
+                  <p className="text-xs font-semibold text-amber-900 mt-2">
+                    {todayMass.citations}
+                  </p>
+                </div>
 
-            <form onSubmit={handleQuickAsk} className="flex gap-2">
-              <input
-                ref={queryInputRef}
-                type="text"
-                maxLength={150}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={
-                  customMode
-                    ? "How are you feeling today?"
-                    : 'e.g., "John 3:16" or "How do I forgive?"'
-                }
-                className="flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/30"
-              />
-              <button
-                type="submit"
-                disabled={isLoading || !query.trim()}
-                className="rounded-full bg-amber-900 hover:bg-amber-800 disabled:bg-stone-300 text-white font-semibold text-xs px-5 py-2 transition"
-              >
-                {isLoading ? "..." : "Ask"}
-              </button>
-            </form>
+                <div className="flex flex-wrap gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleAudio(
+                        "today",
+                        `${todayMass.feastEn}. ${todayMass.summaryEn}`,
+                        `${todayMass.feastVn}. ${todayMass.summaryVn}`
+                      )
+                    }
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
+                  >
+                    {audioLoadingId === "today"
+                      ? "..."
+                      : speakingId === "today"
+                      ? "⏹ Stop"
+                      : "▶ Listen"}
+                  </button>
+                </div>
+              </div>
 
-            {/* Mood Pills */}
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {MOOD_PILLS.map((pill) => (
-                <button
-                  key={pill.label}
-                  type="button"
-                  onClick={() => {
-                    setCustomMode(false);
-                    setQuery(pill.query);
-                    runSearch(pill.query);
-                  }}
-                  className="text-[11px] font-medium px-3 py-1 rounded-full bg-white hover:bg-amber-50 text-stone-700 border border-stone-200/80 transition"
-                >
-                  {pill.label}
-                </button>
-              ))}
+              {/* Card 1: In 30 Seconds */}
               <button
                 type="button"
-                onClick={handleWriteYourOwn}
-                className="text-[11px] font-semibold px-3 py-1 rounded-full bg-stone-200/70 hover:bg-stone-200 text-stone-800 transition"
+                onClick={() =>
+                  setDeepModal({
+                    eyebrow: "In 30 Seconds • Tóm Tắt 30 Giây",
+                    title: todayMass.feastEn,
+                    bodyEn: todayMass.summaryDeepEn || todayMass.summaryEn,
+                    bodyVn: todayMass.summaryDeepVn || todayMass.summaryVn,
+                  })
+                }
+                className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-5 border border-stone-200/80 shadow-sm transition flex items-start justify-between gap-3"
               >
-                ✎ Write your own
+                <div className="space-y-2 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                    In 30 Seconds • Tóm Tắt 30 Giây
+                  </p>
+                  {showEn && (
+                    <p className="text-[15px] leading-relaxed text-stone-800">
+                      {todayMass.summaryEn}
+                    </p>
+                  )}
+                  {showVn && (
+                    <p
+                      className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                        showEn ? "italic" : ""
+                      }`}
+                    >
+                      {todayMass.summaryVn}
+                    </p>
+                  )}
+                  <p className="text-xs font-semibold text-amber-900/90 pt-1">
+                    Read deeper (150 words) • Đọc thêm →
+                  </p>
+                </div>
+                <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
+                  →
+                </span>
               </button>
-            </div>
 
-            {/* Saved Verses Drawer */}
-            {savedItems.length > 0 && (
-              <div className="pt-2 border-t border-stone-200/70">
+              {/* Card 2: How to Explain It */}
+              <button
+                type="button"
+                onClick={() =>
+                  setDeepModal({
+                    eyebrow: "How to Explain It • Cách Kể Lại Tự Nhiên",
+                    title: "Sharing Today's Gospel",
+                    bodyEn: todayMass.explainDeepEn || todayMass.explainEn,
+                    bodyVn: todayMass.explainDeepVn || todayMass.explainVn,
+                  })
+                }
+                className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-5 border border-stone-200/80 shadow-sm transition flex items-start justify-between gap-3"
+              >
+                <div className="space-y-2 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                    How to Explain It • Cách Kể Lại Tự Nhiên
+                  </p>
+                  {showEn && (
+                    <p className="font-serif text-[16.5px] leading-relaxed text-stone-900">
+                      &ldquo;{todayMass.explainEn}&rdquo;
+                    </p>
+                  )}
+                  {showVn && (
+                    <p
+                      className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                        showEn ? "italic" : ""
+                      }`}
+                    >
+                      &ldquo;{todayMass.explainVn}&rdquo;
+                    </p>
+                  )}
+                  <p className="text-xs font-semibold text-amber-900/90 pt-1">
+                    Read deeper (150 words) • Đọc thêm →
+                  </p>
+                </div>
+                <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
+                  →
+                </span>
+              </button>
+
+              {/* Card 3: One Word Unpacked */}
+              <button
+                type="button"
+                onClick={() =>
+                  setDeepModal({
+                    eyebrow: "One Word Unpacked • Giải Nghĩa Từ Khoá",
+                    title: todayMass.wordTerm,
+                    bodyEn: todayMass.wordDeepEn || todayMass.wordExplainEn,
+                    bodyVn: todayMass.wordDeepVn || todayMass.wordExplainVn,
+                  })
+                }
+                className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-5 border border-stone-200/80 shadow-sm transition flex items-start justify-between gap-3"
+              >
+                <div className="space-y-2 flex-1">
+                  <div className="flex items-center flex-wrap gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                      One Word Unpacked • Giải Nghĩa Từ Khoá
+                    </p>
+                    <span className="text-xs font-semibold px-3 py-0.5 rounded-full bg-amber-100/90 text-amber-950">
+                      {todayMass.wordTerm}
+                    </span>
+                  </div>
+                  {showEn && (
+                    <p className="text-[15px] leading-relaxed text-stone-800">
+                      {todayMass.wordExplainEn}
+                    </p>
+                  )}
+                  {showVn && (
+                    <p
+                      className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                        showEn ? "italic" : ""
+                      }`}
+                    >
+                      {todayMass.wordExplainVn}
+                    </p>
+                  )}
+                  <p className="text-xs font-semibold text-amber-900/90 pt-1">
+                    Read deeper (150 words) • Đọc thêm →
+                  </p>
+                </div>
+                <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-1 transition text-xl leading-none mt-1">
+                  →
+                </span>
+              </button>
+
+              {/* Family Dinner Prompt */}
+              <div className="rounded-2xl bg-stone-100/90 p-5 border border-stone-200/75 space-y-2.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                  Family Dinner Prompt • Câu Hỏi Bàn Ăn
+                </p>
+                {showEn && (
+                  <p className="text-[15px] leading-relaxed text-stone-900 font-medium">
+                    {todayMass.dinnerPromptEn}
+                  </p>
+                )}
+                {showVn && (
+                  <p
+                    className={`text-[14.5px] leading-relaxed text-stone-600 ${
+                      showEn ? "italic" : ""
+                    }`}
+                  >
+                    {todayMass.dinnerPromptVn}
+                  </p>
+                )}
                 <button
                   type="button"
-                  onClick={() => setShowSaved((prev) => !prev)}
-                  className="text-[11px] font-semibold text-amber-900 hover:text-amber-700 transition"
+                  onClick={handleShareToday}
+                  className="text-xs font-semibold px-4 py-2 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
                 >
-                  ★ Saved Verses • Câu đã lưu ({savedItems.length}){" "}
-                  {showSaved ? "▲" : "▼"}
+                  {copiedToday ? "Copied ✓" : "Copy & Share to Family"}
                 </button>
-                {showSaved && (
-                  <div className="mt-2 space-y-1.5">
-                    {savedItems.map((item) => (
-                      <div
-                        key={item.reference}
-                        className="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200/70 px-3 py-1.5"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setAskResult(item)}
-                          className="text-left text-xs font-medium text-stone-800 hover:text-amber-900 truncate"
-                        >
-                          {item.reference}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleSaveAsk(item)}
-                          className="text-[10px] text-stone-400 hover:text-red-600"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
-            )}
+            </section>
 
-            {/* Quick Ask 4-Card Result */}
-            {askResult && (
-              <div className="pt-4 border-t border-stone-200/80 space-y-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <h3 className="font-serif text-lg font-bold text-stone-900">
-                    {askResult.reference}
+            {/* RIGHT COLUMN (5 cols): 10/10 Find a Verse Card + Quick Links */}
+            <aside className="lg:col-span-5 space-y-6">
+              {/* 10/10 Find a Verse or Situation Card */}
+              <div className="rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-6 space-y-4">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-amber-900">
+                    Find a Verse or Situation
+                  </p>
+                  <h3 className="font-serif text-xl font-bold text-stone-900 mt-0.5">
+                    Ask Scripture • Tìm Lời Chúa
                   </h3>
-                  <div className="flex items-center gap-1.5">
-                    {!askResult.safetyAlert && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            toggleAudio(
-                              "ask",
-                              `${askResult.reference}. ${askResult.meaningEn} ${askResult.actionEn}`,
-                              `${askResult.meaningVn} ${askResult.actionVn}`
-                            )
-                          }
-                          className="text-[11px] font-medium px-2.5 py-1 rounded-full border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 transition"
-                        >
-                          {audioLoadingId === "ask"
-                            ? "..."
-                            : speakingId === "ask"
-                            ? "⏹ Stop"
-                            : "▶ Listen"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleCopyAsk}
-                          className="text-[11px] font-medium px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 transition"
-                        >
-                          {copiedAsk ? "Copied ✓" : "Share"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleSaveAsk(askResult)}
-                          className={`text-[11px] font-medium px-2.5 py-1 rounded-full border transition ${
-                            isSaved(askResult.reference)
-                              ? "border-amber-400 bg-amber-100 text-amber-950"
-                              : "border-stone-200 bg-white text-stone-700"
-                          }`}
-                        >
-                          {isSaved(askResult.reference) ? "★ Saved" : "☆ Save"}
-                        </button>
-                      </>
-                    )}
+                  <p className="text-sm text-stone-600 mt-1">
+                    Type a verse (e.g., &ldquo;John 3:16&rdquo;) or tap how your heart feels right now.
+                  </p>
+                </div>
+
+                <form onSubmit={handleQuickAsk} className="space-y-2.5">
+                  <input
+                    ref={queryInputRef}
+                    type="text"
+                    maxLength={150}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={
+                      customMode
+                        ? "How are you feeling today?"
+                        : 'e.g., "John 3:16" or "How do I forgive?"'
+                    }
+                    className="w-full rounded-2xl border border-stone-300 bg-white px-4 py-3 text-[15px] text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/35 shadow-inner"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isLoading || !query.trim()}
+                    className="w-full rounded-2xl bg-amber-900 hover:bg-amber-800 disabled:bg-stone-300 text-white font-semibold text-sm py-3 shadow-sm transition"
+                  >
+                    {isLoading ? "Searching Scripture..." : "Ask ViaGospel"}
+                  </button>
+                </form>
+
+                {/* Mood Pills */}
+                <div className="space-y-2 pt-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                    How are you feeling? • Tâm trạng
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {MOOD_PILLS.map((pill) => (
+                      <button
+                        key={pill.label}
+                        type="button"
+                        onClick={() => {
+                          setCustomMode(false);
+                          setQuery(pill.query);
+                          runSearch(pill.query);
+                        }}
+                        className="text-xs font-medium px-3.5 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-800 border border-stone-200/90 shadow-xs transition"
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
                     <button
                       type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setAskResult(null);
-                      }}
-                      className="text-[11px] text-stone-400 hover:text-stone-700 pl-1"
+                      onClick={handleWriteYourOwn}
+                      className="text-xs font-semibold px-3.5 py-1.5 rounded-full bg-stone-200/80 hover:bg-stone-300/80 text-stone-900 transition"
                     >
-                      Clear
+                      ✎ Write your own
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-2.5">
-                  <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1.5">
-                      {askResult.safetyAlert
-                        ? "You Are Not Alone"
-                        : "1. What It Means • Ý Nghĩa"}
-                    </p>
-                    {showEn && (
-                      <p className="text-sm leading-relaxed text-stone-800">
-                        {askResult.meaningEn}
-                      </p>
-                    )}
-                    {showVn && (
-                      <p
-                        className={`text-sm leading-relaxed text-stone-600 ${
-                          showEn
-                            ? "mt-2 pt-2 border-t border-stone-100 italic"
-                            : ""
-                        }`}
-                      >
-                        {askResult.meaningVn}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                      {askResult.safetyAlert
-                        ? "Support & Helplines"
-                        : "2. Real-Life Example • Ví Dụ Đời Thường"}
-                    </p>
-                    {showEn && (
-                      <p className="text-sm leading-relaxed text-stone-800">
-                        {askResult.exampleEn}
-                      </p>
-                    )}
-                    {showVn && (
-                      <p
-                        className={`text-sm leading-relaxed text-stone-600 ${
-                          showEn
-                            ? "mt-2 pt-2 border-t border-stone-100 italic"
-                            : ""
-                        }`}
-                      >
-                        {askResult.exampleVn}
-                      </p>
+                {/* Saved Verses Drawer */}
+                {savedItems.length > 0 && (
+                  <div className="pt-3 border-t border-stone-200/80">
+                    <button
+                      type="button"
+                      onClick={() => setShowSaved((prev) => !prev)}
+                      className="text-xs font-semibold text-amber-900 hover:text-amber-700 transition"
+                    >
+                      ★ Saved Verses • Câu đã lưu ({savedItems.length}){" "}
+                      {showSaved ? "▲" : "▼"}
+                    </button>
+                    {showSaved && (
+                      <div className="mt-2.5 space-y-1.5">
+                        {savedItems.map((item) => (
+                          <div
+                            key={item.reference}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-white border border-stone-200/70 px-3 py-2"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setAskResult(item)}
+                              className="text-left text-xs font-semibold text-stone-800 hover:text-amber-900 truncate"
+                            >
+                              {item.reference}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleSaveAsk(item)}
+                              className="text-[11px] text-stone-400 hover:text-red-600"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        ))}
+                      </div>
                     )}
                   </div>
+                )}
 
-                  <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1.5">
-                      {askResult.safetyAlert
-                        ? "Emergency"
-                        : "3. One Small Step Today • Thực Hành Hôm Nay"}
-                    </p>
-                    {showEn && (
-                      <p className="text-sm leading-relaxed text-stone-800">
-                        {askResult.actionEn}
-                      </p>
-                    )}
-                    {showVn && (
-                      <p
-                        className={`text-sm leading-relaxed text-stone-600 ${
-                          showEn
-                            ? "mt-2 pt-2 border-t border-stone-100 italic"
-                            : ""
-                        }`}
-                      >
-                        {askResult.actionVn}
-                      </p>
-                    )}
-                  </div>
+                {/* Quick Ask 4-Card Result */}
+                {askResult && (
+                  <div className="pt-4 border-t border-stone-200/80 space-y-3">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <h4 className="font-serif text-lg font-bold text-stone-900">
+                        {askResult.reference}
+                      </h4>
+                      <div className="flex items-center gap-1.5">
+                        {!askResult.safetyAlert && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                toggleAudio(
+                                  "ask",
+                                  `${askResult.reference}. ${askResult.meaningEn} ${askResult.actionEn}`,
+                                  `${askResult.meaningVn} ${askResult.actionVn}`
+                                )
+                              }
+                              className="text-xs font-medium px-2.5 py-1 rounded-full border border-stone-200 bg-white text-stone-700"
+                            >
+                              {audioLoadingId === "ask"
+                                ? "..."
+                                : speakingId === "ask"
+                                ? "⏹"
+                                : "▶"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleCopyAsk}
+                              className="text-xs font-medium px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800"
+                            >
+                              {copiedAsk ? "✓" : "Share"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => toggleSaveAsk(askResult)}
+                              className={`text-xs font-medium px-2.5 py-1 rounded-full border ${
+                                isSaved(askResult.reference)
+                                  ? "border-amber-400 bg-amber-100 text-amber-950"
+                                  : "border-stone-200 bg-white text-stone-700"
+                              }`}
+                            >
+                              {isSaved(askResult.reference) ? "★" : "☆"}
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopAudio();
+                            setAskResult(null);
+                          }}
+                          className="text-xs text-stone-400 hover:text-stone-700 pl-1"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
 
-                  {!askResult.safetyAlert &&
-                    (askResult.prayerEn || askResult.prayerVn) && (
-                      <div className="rounded-2xl bg-amber-50/70 p-3.5 border border-amber-200/60">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1.5">
-                          4. Short Prayer • Lời Nguyện Ngắn
+                    <div className="space-y-2.5">
+                      <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+                          {askResult.safetyAlert
+                            ? "You Are Not Alone"
+                            : "1. What It Means • Ý Nghĩa"}
                         </p>
-                        {showEn && askResult.prayerEn && (
+                        {showEn && (
                           <p className="text-sm leading-relaxed text-stone-800">
-                            {askResult.prayerEn}
+                            {askResult.meaningEn}
                           </p>
                         )}
-                        {showVn && askResult.prayerVn && (
+                        {showVn && (
                           <p
-                            className={`text-sm leading-relaxed text-stone-700 ${
+                            className={`text-sm leading-relaxed text-stone-600 ${
                               showEn
-                                ? "mt-2 pt-2 border-t border-amber-200/50 italic"
+                                ? "mt-2 pt-2 border-t border-stone-100 italic"
                                 : ""
                             }`}
                           >
-                            {askResult.prayerVn}
+                            {askResult.meaningVn}
                           </p>
                         )}
                       </div>
-                    )}
-                </div>
-              </div>
-            )}
-          </section>
 
-          {/* Today's Mass — Clean, Compact kpv.vn-Inspired Parchment Card */}
-          <section className="rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-lg border border-white/70 p-5 sm:p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-stone-200/80">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-900/80">
-                  Today&apos;s Mass • {todayMass.date}
-                </p>
-                <h2 className="font-serif text-xl sm:text-2xl font-semibold text-stone-900 leading-snug mt-0.5">
-                  {todayMass.feastEn}
-                </h2>
-                <p className="text-xs sm:text-sm text-stone-600 italic mt-0.5">
-                  {todayMass.feastVn}
-                </p>
-                <p className="text-[11px] font-semibold text-amber-900 mt-1.5">
-                  {todayMass.citations}
-                </p>
+                      <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          {askResult.safetyAlert
+                            ? "Support & Helplines"
+                            : "2. Real-Life Example • Ví Dụ"}
+                        </p>
+                        {showEn && (
+                          <p className="text-sm leading-relaxed text-stone-800">
+                            {askResult.exampleEn}
+                          </p>
+                        )}
+                        {showVn && (
+                          <p
+                            className={`text-sm leading-relaxed text-stone-600 ${
+                              showEn
+                                ? "mt-2 pt-2 border-t border-stone-100 italic"
+                                : ""
+                            }`}
+                          >
+                            {askResult.exampleVn}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
+                          {askResult.safetyAlert
+                            ? "Emergency"
+                            : "3. One Small Step • Thực Hành"}
+                        </p>
+                        {showEn && (
+                          <p className="text-sm leading-relaxed text-stone-800">
+                            {askResult.actionEn}
+                          </p>
+                        )}
+                        {showVn && (
+                          <p
+                            className={`text-sm leading-relaxed text-stone-600 ${
+                              showEn
+                                ? "mt-2 pt-2 border-t border-stone-100 italic"
+                                : ""
+                            }`}
+                          >
+                            {askResult.actionVn}
+                          </p>
+                        )}
+                      </div>
+
+                      {!askResult.safetyAlert &&
+                        (askResult.prayerEn || askResult.prayerVn) && (
+                          <div className="rounded-2xl bg-amber-50/80 p-3.5 border border-amber-200/60">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+                              4. Short Prayer • Lời Nguyện
+                            </p>
+                            {showEn && askResult.prayerEn && (
+                              <p className="text-sm leading-relaxed text-stone-800">
+                                {askResult.prayerEn}
+                              </p>
+                            )}
+                            {showVn && askResult.prayerVn && (
+                              <p
+                                className={`text-sm leading-relaxed text-stone-700 ${
+                                  showEn
+                                    ? "mt-2 pt-2 border-t border-amber-200/50 italic"
+                                    : ""
+                                }`}
+                              >
+                                {askResult.prayerVn}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    toggleAudio(
-                      "today",
-                      `${todayMass.feastEn}. ${todayMass.summaryEn}`,
-                      `${todayMass.feastVn}. ${todayMass.summaryVn}`
-                    )
-                  }
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-amber-900 hover:bg-amber-800 text-white transition"
+              {/* kpv.vn-Style Quick Links Card */}
+              <div className="rounded-3xl bg-[#FAF6F0]/95 backdrop-blur-md shadow-xl border border-white/80 p-5 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-stone-500 px-2 pb-1">
+                  Quick Links • Truy Cập Nhanh
+                </p>
+
+                <a
+                  href={MASS_TIMES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-amber-50/60 px-4 py-3 border border-stone-200/75 transition group"
                 >
-                  {audioLoadingId === "today"
-                    ? "..."
-                    : speakingId === "today"
-                    ? "⏹ Stop"
-                    : "▶ Listen"}
-                </button>
+                  <div>
+                    <p className="font-serif text-[15px] font-semibold text-stone-900">
+                      📍 Catholic Mass Times
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      Find nearby churches &amp; schedules
+                    </p>
+                  </div>
+                  <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
+                    →
+                  </span>
+                </a>
+
                 <a
                   href={todayMass.usccbUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] font-medium px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-amber-50/60 px-4 py-3 border border-stone-200/75 transition group"
                 >
-                  USCCB ↗
+                  <div>
+                    <p className="font-serif text-[15px] font-semibold text-stone-900">
+                      📖 Daily Readings (USCCB)
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      Full official English liturgy text
+                    </p>
+                  </div>
+                  <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
+                    →
+                  </span>
                 </a>
+
                 <a
                   href={todayMass.vietCatholicUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] font-medium px-3 py-1.5 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
+                  className="flex items-center justify-between gap-3 rounded-2xl bg-white hover:bg-amber-50/60 px-4 py-3 border border-stone-200/75 transition group"
                 >
-                  Kinh Thánh ↗
+                  <div>
+                    <p className="font-serif text-[15px] font-semibold text-stone-900">
+                      🇻🇳 Kinh Thánh Tiếng Việt
+                    </p>
+                    <p className="text-xs text-stone-500">
+                      Bài đọc &amp; Các Giờ Kinh Phụng Vụ (KPV)
+                    </p>
+                  </div>
+                  <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition">
+                    →
+                  </span>
                 </a>
               </div>
-            </div>
-
-            {/* Card 1: In 30 Seconds (Click arrow for ~100-word deep dive) */}
-            <button
-              type="button"
-              onClick={() =>
-                setDeepModal({
-                  eyebrow: "In 30 Seconds • Tóm Tắt 30 Giây",
-                  title: todayMass.feastEn,
-                  bodyEn: todayMass.summaryDeepEn || todayMass.summaryEn,
-                  bodyVn: todayMass.summaryDeepVn || todayMass.summaryVn,
-                })
-              }
-              className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/40 p-4 border border-stone-200/75 transition flex items-start justify-between gap-3"
-            >
-              <div className="space-y-2 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
-                  In 30 Seconds • Tóm Tắt 30 Giây
-                </p>
-                {showEn && (
-                  <p className="text-sm leading-relaxed text-stone-800">
-                    {todayMass.summaryEn}
-                  </p>
-                )}
-                {showVn && (
-                  <p
-                    className={`text-sm leading-relaxed text-stone-600 ${
-                      showEn ? "italic" : ""
-                    }`}
-                  >
-                    {todayMass.summaryVn}
-                  </p>
-                )}
-                <p className="text-[11px] font-semibold text-amber-900/80 pt-1">
-                  Read deeper • Đọc thêm →
-                </p>
-              </div>
-              <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition text-lg leading-none mt-1">
-                →
-              </span>
-            </button>
-
-            {/* Card 2: How to Explain to a Friend */}
-            <button
-              type="button"
-              onClick={() =>
-                setDeepModal({
-                  eyebrow: "How to Explain It • Cách Kể Lại Tự Nhiên",
-                  title: "Sharing Today's Gospel",
-                  bodyEn: todayMass.explainDeepEn || todayMass.explainEn,
-                  bodyVn: todayMass.explainDeepVn || todayMass.explainVn,
-                })
-              }
-              className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/40 p-4 border border-stone-200/75 transition flex items-start justify-between gap-3"
-            >
-              <div className="space-y-2 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
-                  How to Explain It • Cách Kể Lại Tự Nhiên
-                </p>
-                {showEn && (
-                  <p className="font-serif text-[15.5px] leading-relaxed text-stone-900">
-                    &ldquo;{todayMass.explainEn}&rdquo;
-                  </p>
-                )}
-                {showVn && (
-                  <p
-                    className={`text-sm leading-relaxed text-stone-600 ${
-                      showEn ? "italic" : ""
-                    }`}
-                  >
-                    &ldquo;{todayMass.explainVn}&rdquo;
-                  </p>
-                )}
-                <p className="text-[11px] font-semibold text-amber-900/80 pt-1">
-                  Read deeper • Đọc thêm →
-                </p>
-              </div>
-              <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition text-lg leading-none mt-1">
-                →
-              </span>
-            </button>
-
-            {/* Card 3: One Word Unpacked */}
-            <button
-              type="button"
-              onClick={() =>
-                setDeepModal({
-                  eyebrow: "One Word Unpacked • Giải Nghĩa Từ Khoá",
-                  title: todayMass.wordTerm,
-                  bodyEn: todayMass.wordDeepEn || todayMass.wordExplainEn,
-                  bodyVn: todayMass.wordDeepVn || todayMass.wordExplainVn,
-                })
-              }
-              className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/40 p-4 border border-stone-200/75 transition flex items-start justify-between gap-3"
-            >
-              <div className="space-y-2 flex-1">
-                <div className="flex items-center flex-wrap gap-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                    One Word Unpacked • Giải Nghĩa Từ Khoá
-                  </p>
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100/80 text-amber-950">
-                    {todayMass.wordTerm}
-                  </span>
-                </div>
-                {showEn && (
-                  <p className="text-sm leading-relaxed text-stone-800">
-                    {todayMass.wordExplainEn}
-                  </p>
-                )}
-                {showVn && (
-                  <p
-                    className={`text-sm leading-relaxed text-stone-600 ${
-                      showEn ? "italic" : ""
-                    }`}
-                  >
-                    {todayMass.wordExplainVn}
-                  </p>
-                )}
-                <p className="text-[11px] font-semibold text-amber-900/80 pt-1">
-                  Read deeper • Đọc thêm →
-                </p>
-              </div>
-              <span className="text-stone-400 group-hover:text-amber-900 group-hover:translate-x-0.5 transition text-lg leading-none mt-1">
-                →
-              </span>
-            </button>
-
-            {/* Family Dinner Prompt */}
-            <div className="rounded-2xl bg-stone-100/90 p-4 border border-stone-200/75 space-y-2.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
-                Family Dinner Prompt • Câu Hỏi Bàn Ăn
-              </p>
-              {showEn && (
-                <p className="text-sm leading-relaxed text-stone-900 font-medium">
-                  {todayMass.dinnerPromptEn}
-                </p>
-              )}
-              {showVn && (
-                <p
-                  className={`text-sm leading-relaxed text-stone-600 ${
-                    showEn ? "italic" : ""
-                  }`}
-                >
-                  {todayMass.dinnerPromptVn}
-                </p>
-              )}
-              <button
-                type="button"
-                onClick={handleShareToday}
-                className="text-[11px] font-semibold px-3.5 py-1.5 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-200 transition"
-              >
-                {copiedToday ? "Copied ✓" : "Copy & Share to Family"}
-              </button>
-            </div>
-          </section>
+            </aside>
+          </div>
         </main>
 
-        {/* Clean High-Contrast Footer */}
+        {/* Footer */}
         <footer className="bg-stone-950/75 backdrop-blur-md border-t border-white/15 py-7 px-4 text-center">
           <div className="max-w-2xl mx-auto space-y-1.5">
             <p className="font-serif text-sm font-semibold text-amber-200">
@@ -1030,7 +1088,7 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* Deep-Dive Popup Modal (Click outside or × to close) */}
+      {/* Deep-Dive Popup Modal (~150 words, click outside to close) */}
       {deepModal && (
         <div
           onClick={() => setDeepModal(null)}
@@ -1038,14 +1096,14 @@ export default function HomePage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl bg-[#FAF6F0] border border-stone-200 shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto"
+            className="w-full max-w-xl rounded-3xl bg-[#FAF6F0] border border-stone-200 shadow-2xl p-6 sm:p-7 space-y-4 max-h-[85vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-900">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-amber-900">
                   {deepModal.eyebrow}
                 </p>
-                <h3 className="font-serif text-xl font-bold text-stone-900 mt-1">
+                <h3 className="font-serif text-2xl font-bold text-stone-900 mt-1">
                   {deepModal.title}
                 </h3>
               </div>
@@ -1053,103 +1111,30 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setDeepModal(null)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-200 text-stone-700 flex items-center justify-center text-sm font-bold shrink-0"
+                className="w-8 h-8 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-700 flex items-center justify-center text-sm font-bold shrink-0"
               >
                 ×
               </button>
             </div>
 
             {showEn && (
-              <p className="text-[15px] leading-relaxed text-stone-800">
+              <p className="text-[15.5px] leading-relaxed text-stone-800">
                 {deepModal.bodyEn}
               </p>
             )}
             {showVn && (
               <p
                 className={`text-[15px] leading-relaxed text-stone-700 ${
-                  showEn ? "pt-3 border-t border-stone-200 italic" : ""
+                  showEn ? "pt-4 border-t border-stone-200 italic" : ""
                 }`}
               >
                 {deepModal.bodyVn}
               </p>
             )}
 
-            <p className="text-[11px] text-stone-400 text-center pt-1">
+            <p className="text-[11px] text-stone-400 text-center pt-2">
               Tap anywhere outside to close • Chạm ra ngoài để đóng
             </p>
-          </div>
-        </div>
-      )}
-
-      {/* Find Mass Near Me Modal (ZIP Code or Live Location) */}
-      {showMassModal && (
-        <div
-          onClick={() => setShowMassModal(false)}
-          className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl bg-[#FAF6F0] border border-stone-200 shadow-2xl p-6 space-y-4"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-900">
-                  Find Mass Near Me • Tìm Giờ Lễ
-                </p>
-                <h3 className="font-serif text-lg font-bold text-stone-900 mt-0.5">
-                  Nearby Catholic Churches
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowMassModal(false)}
-                aria-label="Close"
-                className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-stone-200 text-stone-700 flex items-center justify-center text-sm font-bold shrink-0"
-              >
-                ×
-              </button>
-            </div>
-
-            <form onSubmit={handleFindMassByZip} className="space-y-2.5">
-              <input
-                type="text"
-                value={zipCode}
-                onChange={(e) => setZipCode(e.target.value)}
-                placeholder="Enter ZIP code or city (e.g. 92691)"
-                className="w-full rounded-full border border-stone-300 bg-white px-4 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-amber-700/30"
-              />
-              <button
-                type="submit"
-                disabled={!zipCode.trim()}
-                className="w-full rounded-full bg-amber-900 hover:bg-amber-800 disabled:bg-stone-300 text-white text-xs font-semibold py-2.5 transition"
-              >
-                Search by ZIP / City
-              </button>
-            </form>
-
-            <div className="flex items-center gap-2 text-[11px] text-stone-400">
-              <div className="flex-1 h-px bg-stone-200" />
-              <span>or</span>
-              <div className="flex-1 h-px bg-stone-200" />
-            </div>
-
-            <button
-              type="button"
-              onClick={handleUseMyLocation}
-              disabled={locating}
-              className="w-full rounded-full bg-white hover:bg-amber-50 text-stone-800 border border-stone-300 text-xs font-semibold py-2.5 transition"
-            >
-              {locating ? "Finding location..." : "📍 Use My Live Location"}
-            </button>
-
-            <a
-              href="https://masstimes.org/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block text-center text-[11px] font-medium text-amber-900 hover:underline pt-1"
-            >
-              Open MassTimes.org Directory ↗
-            </a>
           </div>
         </div>
       )}
