@@ -196,8 +196,8 @@ async function generateAndShareImageCard(opts: {
 
     // 7. Vietnamese body (italic)
     ctx.fillStyle = "#44403C";
-    ctx.font = "italic 34px Georgia, serif";
-    const vnLines = wrapCanvasText(ctx, opts.vnText, W - 210);
+    ctx.font = "italic 34px 'Times New Roman', Arial, sans-serif";
+    const vnLines = wrapCanvasText(ctx, opts.vnText.normalize("NFC"), W - 210);
     for (const vl of vnLines.slice(0, 7)) {
       ctx.fillText(vl, W / 2, y);
       y += 50;
@@ -1312,10 +1312,47 @@ export default function HomePage() {
                               >
                                 {askResult.prayerVn}
                               </p>
+
                             )}
                           </div>
                         )}
                     </div>
+                    {/* #2: Follow-Up Prompt Chips */}
+                      {!askResult.safetyAlert && (
+                        <div className="pt-2 space-y-2 font-sans">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
+                            Continue Exploring • Khám Phá Thêm
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {[
+                              {
+                                label: "1-min prayer • Lời nguyện",
+                                prompt: `For ${askResult.reference}, give me a gentle 1-minute Catholic prayer.`,
+                              },
+                              {
+                                label: "Work & home • Áp dụng",
+                                prompt: `How do I apply ${askResult.reference} practically at work or with family today?`,
+                              },
+                              {
+                                label: "Catechism • Giáo Lý",
+                                prompt: `What does the Catholic Catechism teach about ${askResult.reference}?`,
+                              },
+                            ].map((chip) => (
+                              <button
+                                key={chip.label}
+                                type="button"
+                                onClick={() => {
+                                  setQuery(chip.prompt);
+                                  runSearch(chip.prompt);
+                                }}
+                                className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white hover:bg-amber-50 text-amber-950 border border-amber-300/80 shadow-xs transition"
+                              >
+                                {chip.label} →
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                   </div>
                 )}
               </div>
