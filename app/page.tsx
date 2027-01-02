@@ -9,10 +9,16 @@ type QuickAskResult = {
   reference: string;
   meaningEn: string;
   meaningVn: string;
+  meaningDeepEn?: string;
+  meaningDeepVn?: string;
   exampleEn: string;
   exampleVn: string;
+  exampleDeepEn?: string;
+  exampleDeepVn?: string;
   actionEn: string;
   actionVn: string;
+  actionDeepEn?: string;
+  actionDeepVn?: string;
   prayerEn?: string;
   prayerVn?: string;
 };
@@ -87,41 +93,41 @@ function getTodayHeroVerse() {
 }
 
 const SAMPLE_TODAY: DailyMassData = {
-  date: "Thursday, Dec 31, 2026",
-  feastEn: "Seventh Day within the Octave of Christmas",
-  feastVn: "Ngày thứ bảy trong Tuần Bát Nhật Giáng Sinh",
-  citations: "1 John 2:18–21 • John 1:1–18",
-  usccbUrl: "https://bible.usccb.org/bible/readings/123126.cfm",
+  date: "Friday, Jan 1, 2027",
+  feastEn: "Solemnity of Mary, Mother of God",
+  feastVn: "Lễ Trọng Mẹ Thiên Chúa",
+  citations: "Numbers 6:22–27 • Luke 2:16–21",
+  usccbUrl: "https://bible.usccb.org/bible/readings/010127.cfm",
   vietCatholicUrl: "https://kpv.vn",
   summaryEn:
-    "John opens his Gospel not in a stable, but before time itself—calling Jesus the eternal Word who stepped directly into human darkness.",
+    "As the new year begins, the Church places us beside the shepherds and Mary—who didn't panic at what she couldn't fully understand, but quietly treasured it in her heart.",
   summaryVn:
-    "Thánh Gioan mở đầu Tin Mừng không phải ở máng cỏ, mà từ trước muôn đời—gọi Chúa Giêsu là Ngôi Lời vĩnh cửu đã bước thẳng vào bóng tối nhân loại.",
+    "Bước sang năm mới, Hội Thánh đặt chúng ta bên cạnh các mục đồng và Đức Maria—người không hoang mang trước điều chưa hiểu hết, nhưng âm thầm ghi nhớ trong lòng.",
   summaryDeepEn:
-    "Notice the deliberate echo of Genesis 1:1 ('In the beginning...'). John wants his readers to realize that Bethlehem isn't just a sweet birth story—it is God re-creating the universe from the inside out. In the ancient world, the 'Logos' (Word) was the invisible reason holding the cosmos together. John makes a startling claim: that cosmic Reason put on skin, got tired, wept, and pitched His tent right in our neighborhood.",
+    "Today's first reading is the oldest recorded blessing in Scripture—God teaching Aaron to literally place His Name over the people. Then the Gospel moves to Bethlehem, where exhausted shepherds arrive with wild news about angels. Everyone else is amazed for a moment and moves on, yet Luke highlights a quiet contrast: Mary 'kept all these things, reflecting on them in her heart.'",
   summaryDeepVn:
-    "Hãy để ý cách Thánh Gioan cố tình lặp lại Sáng Thế 1,1 ('Lúc khởi đầu...'). Ngài muốn người đọc nhận ra Bêlem không chỉ là một câu chuyện Giáng Sinh dịu dàng—mà là khoảnh khắc Thiên Chúa tái tạo vũ trụ từ bên trong. Trong thế giới cổ đại, 'Logos' (Ngôi Lời) là lý trí vô hình nâng đỡ cả vũ trụ. Thánh Gioan đưa ra một khẳng định gây sững sờ: Lý Trí tối cao ấy đã mang lấy xác phàm, biết mệt mỏi, biết khóc, và dựng lều ở ngay giữa khu phố của chúng ta.",
+    "Bài đọc một hôm nay là lời chúc lành cổ nhất trong Kinh Thánh—Thiên Chúa dạy ông A-ha-ron đặt Danh Ngài trên dân. Rồi Tin Mừng đưa ta về Bêlem, nơi các mục đồng mệt mỏi kể lại tin lạ về các thiên thần. Mọi người ngạc nhiên một lúc rồi đi tiếp, nhưng thánh Luca nhấn mạnh một nét tương phản sâu lắng: Mẹ Maria 'ghi nhớ mọi kỷ niệm ấy và suy đi nghĩ lại trong lòng.'",
   explainEn:
-    "Christmas isn't pretending the dark doesn't exist—it's trusting a Light that the dark literally cannot put out.",
+    "You don't have to have the whole year figured out today—Mary started the story simply by trusting God one quiet step at a time.",
   explainVn:
-    "Giáng Sinh không phải là giả vờ bóng tối không tồn tại—mà là tin vào một Ánh Sáng mà bóng tối không tài nào dập tắt được.",
+    "Bạn không cần phải giải quyết hết cả năm trong hôm nay—Mẹ Maria cũng bắt đầu chỉ bằng cách âm thầm tín thác từng bước một.",
   explainDeepEn:
-    "When a friend feels worn down by the news or personal grief, don't jump straight to religious clichés. Share John's honesty: the Gospel openly admits the world has real darkness, and God didn't shout advice from heaven—He came down to walk through it with us. Sometimes the most convincing witness is simply being the steady, hopeful person who refuses to let cynicism win.",
+    "Friends often feel pressured on January 1st to reinvent their entire lives overnight. Mary's example offers a calmer wisdom: holiness doesn't begin with loud resolutions, it begins with paying attention to where God is already speaking right in front of you.",
   explainDeepVn:
-    "Khi một người bạn cảm thấy kiệt sức vì tin tức hay nỗi buồn riêng, đừng vội dùng những câu nói sáo rỗng. Hãy chia sẻ sự chân thành của Thánh Gioan: Tin Mừng không che giấu bóng tối, và Thiên Chúa không đứng trên trời ra lệnh—Ngài đã bước xuống đi cùng chúng ta. Đôi khi chứng từ thuyết phục nhất chỉ đơn giản là một người bình an, kiên vững và không để sự cay đắng chiến thắng.",
-  wordTerm: "Logos / Word (Ngôi Lời)",
+    "Nhiều người hay thấy áp lực vào ngày đầu năm mới khi nghĩ mình phải thay đổi mọi thứ ngay lập tức. Gương của Mẹ Maria mang lại một sự khôn ngoan bình an hơn: sự thánh thiện không bắt đầu từ những lời hứa ồn ào, mà từ việc lắng nghe xem Chúa đang nói gì ngay trước mắt mình.",
+  wordTerm: "Theotokos / Mother of God (Mẹ Thiên Chúa)",
   wordExplainEn:
-    "To Greeks, 'Logos' meant cosmic order; to Jews, it meant God's creative voice. John reveals that both were pointing to a Person: Jesus.",
+    "Literally 'God-bearer' in Greek—affirming that the child Mary held was truly God with us, not just a great teacher.",
   wordExplainVn:
-    "Với người Hy Lạp, 'Logos' là trật tự vũ trụ; với người Do Thái, đó là Lời sáng tạo của Thiên Chúa. Thánh Gioan tỏ lộ cả hai đều hướng về một Đấng: Chúa Giêsu.",
+    "Nghĩa gốc tiếng Hy Lạp là 'Người cưu mang Thiên Chúa'—khẳng định Hài Nhi Mẹ ẵm thật sự là Thiên Chúa ở cùng chúng ta.",
   wordDeepEn:
-    "In John 1:14, 'dwelt among us' translates a Greek verb meaning 'pitched His tent.' It directly recalls the desert Tabernacle where Israel met God's presence during the Exodus. John is telling first-century listeners—and us—that you no longer have to travel to a distant temple to find God. Because the Word became flesh, Christ brings the sacred presence directly into ordinary kitchens, commutes, and quiet prayers.",
+    "When early Christians gathered at the Council of Ephesus in 431 AD, calling Mary 'Theotokos' wasn't just about honoring her—it was about protecting the truth of Jesus. If Jesus is truly God made flesh, then God really knows human hunger, family life, and grief from the inside.",
   wordDeepVn:
-    "Trong Ga 1,14, cụm từ 'cư ngụ giữa chúng ta' dịch từ động từ Hy Lạp có nghĩa là 'dựng lều.' Nó gợi nhớ trực tiếp đến Lều Hội Ngộ trong sa mạc, nơi dân Israel gặp gỡ sự hiện diện của Thiên Chúa. Thánh Gioan nhắn nhủ rằng chúng ta không còn phải tìm Chúa ở một nơi xa xôi. Vì Ngôi Lời đã làm người, Chúa Kitô mang sự hiện diện thánh thiêng vào ngay căn bếp, con đường đi làm và những lời cầu nguyện âm thầm của chúng ta.",
+    "Khi các Kitô hữu tiên khởi họp Công đồng Êphêsô năm 431, việc gọi Đức Maria là 'Theotokos' không chỉ để tôn vinh Mẹ—mà để bảo vệ chân lý về Chúa Giêsu. Nếu Chúa Giêsu thật sự là Thiên Chúa làm người, thì Thiên Chúa hiểu tận cùng cơn đói, đời sống gia đình và nỗi buồn của con người.",
   dinnerPromptEn:
-    "Where did you notice a quiet spark of light this past year—even in a difficult month?",
+    "What is one small blessing from this past year that you want to remember and thank God for tonight?",
   dinnerPromptVn:
-    "Trong năm qua, bạn đã nhận ra một tia sáng âm thầm nào—ngay cả trong những tháng khó khăn nhất?",
+    "Có một ơn lành nhỏ nào trong năm qua mà bạn muốn ghi nhớ và tạ ơn Chúa tối nay?",
 };
 
 const MASS_TIMES_URL = "https://www.catholicchurchtimes.com/mass-times";
@@ -561,7 +567,8 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5 shrink-0">
+                {/* Listen + EN/VN Bible Reference Buttons */}
+                <div className="flex flex-wrap sm:flex-col gap-1.5 shrink-0 sm:items-end font-sans">
                   <button
                     type="button"
                     onClick={() =>
@@ -571,7 +578,7 @@ export default function HomePage() {
                         `${todayMass.feastVn}. ${todayMass.summaryVn}`
                       )
                     }
-                    className="font-sans text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
                   >
                     {audioLoadingId === "today"
                       ? "..."
@@ -579,6 +586,24 @@ export default function HomePage() {
                       ? "⏹ Stop"
                       : "▶ Listen"}
                   </button>
+                  <div className="flex gap-1.5">
+                    <a
+                      href={todayMass.usccbUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-800 border border-stone-200/90 shadow-xs transition"
+                    >
+                      USCCB Text ↗
+                    </a>
+                    <a
+                      href={todayMass.vietCatholicUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white hover:bg-amber-50 text-stone-800 border border-stone-200/90 shadow-xs transition"
+                    >
+                      Kinh Thánh (VN) ↗
+                    </a>
+                  </div>
                 </div>
               </div>
 
@@ -914,8 +939,10 @@ export default function HomePage() {
                               ? "You Are Not Alone"
                               : "1. What It Means • Ý Nghĩa",
                             title: askResult.reference,
-                            bodyEn: askResult.meaningEn,
-                            bodyVn: askResult.meaningVn,
+                            bodyEn:
+                              askResult.meaningDeepEn || askResult.meaningEn,
+                            bodyVn:
+                              askResult.meaningDeepVn || askResult.meaningVn,
                           })
                         }
                         className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-3.5 border border-stone-200/70 transition flex items-start justify-between gap-2"
@@ -943,7 +970,7 @@ export default function HomePage() {
                             </p>
                           )}
                           <p className="font-sans text-[11px] font-semibold text-amber-900/90 mt-2">
-                            Read deeper • Đọc thêm →
+                            Read deeper (150 words) • Đọc thêm →
                           </p>
                         </div>
                         <span className="font-sans text-stone-400 group-hover:text-amber-900 transition text-lg leading-none mt-1">
@@ -960,8 +987,10 @@ export default function HomePage() {
                               ? "Support & Helplines"
                               : "2. Real-Life Example • Ví Dụ",
                             title: askResult.reference,
-                            bodyEn: askResult.exampleEn,
-                            bodyVn: askResult.exampleVn,
+                            bodyEn:
+                              askResult.exampleDeepEn || askResult.exampleEn,
+                            bodyVn:
+                              askResult.exampleDeepVn || askResult.exampleVn,
                           })
                         }
                         className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-3.5 border border-stone-200/70 transition flex items-start justify-between gap-2"
@@ -989,7 +1018,7 @@ export default function HomePage() {
                             </p>
                           )}
                           <p className="font-sans text-[11px] font-semibold text-amber-900/90 mt-2">
-                            Read deeper • Đọc thêm →
+                            Read deeper (150 words) • Đọc thêm →
                           </p>
                         </div>
                         <span className="font-sans text-stone-400 group-hover:text-amber-900 transition text-lg leading-none mt-1">
@@ -1006,8 +1035,10 @@ export default function HomePage() {
                               ? "Emergency"
                               : "3. One Small Step • Thực Hành",
                             title: askResult.reference,
-                            bodyEn: askResult.actionEn,
-                            bodyVn: askResult.actionVn,
+                            bodyEn:
+                              askResult.actionDeepEn || askResult.actionEn,
+                            bodyVn:
+                              askResult.actionDeepVn || askResult.actionVn,
                           })
                         }
                         className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-3.5 border border-stone-200/70 transition flex items-start justify-between gap-2"
@@ -1035,7 +1066,7 @@ export default function HomePage() {
                             </p>
                           )}
                           <p className="font-sans text-[11px] font-semibold text-amber-900/90 mt-2">
-                            Read deeper • Đọc thêm →
+                            Read deeper (150 words) • Đọc thêm →
                           </p>
                         </div>
                         <span className="font-sans text-stone-400 group-hover:text-amber-900 transition text-lg leading-none mt-1">
@@ -1155,7 +1186,7 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* Deep-Dive Popup Modal (click outside to close) */}
+      {/* Deep-Dive Popup Modal (~150 words, click outside to close) */}
       {deepModal && (
         <div
           onClick={() => setDeepModal(null)}
