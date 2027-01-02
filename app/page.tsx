@@ -45,6 +45,13 @@ type DailyMassData = {
   wordDeepVn?: string;
   dinnerPromptEn: string;
   dinnerPromptVn: string;
+  saintNameEn?: string;
+  saintNameVn?: string;
+  saintBioEn?: string;
+  saintBioVn?: string;
+  sundayPrepRef?: string;
+  sundayPrepEn?: string;
+  sundayPrepVn?: string;
 };
 
 type DeepModalContent = {
@@ -328,6 +335,8 @@ export default function HomePage() {
   const queryInputRef = useRef<HTMLInputElement | null>(null);
 
   const showEn = lang === "BOTH" || lang === "EN";
+  const dayOfWeek = new Date().getDay(); // 5 = Friday, 6 = Saturday
+  const showSundayPrep = dayOfWeek === 5 || dayOfWeek === 6;
   const showVn = lang === "BOTH" || lang === "VN";
 
   const stopAudio = () => {
@@ -1011,6 +1020,74 @@ const handlePracticeToggle = async () => {
                   </button>
                 </div>
               </div>
+              {/* #4A: Saint of the Day (Bilingual) */}
+              <div className="rounded-2xl bg-white p-5 border border-stone-200/80 shadow-sm space-y-2">
+                <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                  Saint of the Day • Thánh Nhân Hôm Nay
+                </p>
+                <p className="text-[16.5px] font-bold text-stone-900">
+                  {todayMass.saintNameEn || "St. Basil & St. Gregory"}
+                </p>
+                <p className="text-[14.5px] italic text-stone-600 -mt-1">
+                  {todayMass.saintNameVn || "Thánh Basiliô & Thánh Grêgôriô"}
+                </p>
+                {showEn && (
+                  <p className="text-[15.5px] leading-relaxed text-stone-900 pt-1">
+                    {todayMass.saintBioEn ||
+                      "Two brilliant 4th-century friends who proved faith and intellect belong together. Today, encourage one friend with an honest word of wisdom."}
+                  </p>
+                )}
+                {showVn && (
+                  <p
+                    className={`text-[15px] leading-relaxed text-stone-700 ${
+                      showEn ? "italic" : ""
+                    }`}
+                  >
+                    {todayMass.saintBioVn ||
+                      "Hai vị thánh bạn thân thế kỷ thứ 4, chứng minh đức tin và trí tuệ luôn song hành. Hôm nay, hãy khích lệ một người bạn bằng một lời chân thành."}
+                  </p>
+                )}
+              </div>
+
+              {/* #4B: Sunday Homily Prep (Fridays & Saturdays only) */}
+              {showSundayPrep && (
+                <div className="rounded-2xl bg-amber-50/90 p-5 border border-amber-200/80 shadow-sm space-y-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-amber-900">
+                      Sunday Homily Prep • Chuẩn Bị Tin Mừng Chúa Nhật
+                    </p>
+                    <span className="font-sans text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-amber-950 border border-amber-200">
+                      {todayMass.sundayPrepRef || "Upcoming Sunday Gospel"}
+                    </span>
+                  </div>
+                  {showEn && (
+                    <p className="text-[15.5px] leading-relaxed text-stone-900">
+                      {todayMass.sundayPrepEn ||
+                        "Preparing for Mass this weekend? Read Sunday's Gospel ahead of time with your family or catechism class so the homily resonates more deeply."}
+                    </p>
+                  )}
+                  {showVn && (
+                    <p
+                      className={`text-[15px] leading-relaxed text-stone-700 ${
+                        showEn ? "italic" : ""
+                      }`}
+                    >
+                      {todayMass.sundayPrepVn ||
+                        "Chuẩn bị đi lễ cuối tuần? Hãy đọc trước Tin Mừng Chúa Nhật cùng gia đình hoặc lớp giáo lý để lắng nghe bài giảng sâu sắc hơn."}
+                    </p>
+                  )}
+                  <div className="pt-1 font-sans">
+                    <a
+                      href={todayMass.usccbUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-amber-900 hover:underline"
+                    >
+                      Read Sunday Readings (USCCB) ↗
+                    </a>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* ASK SCRIPTURE + QUICK LINKS */}
