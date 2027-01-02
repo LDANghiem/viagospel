@@ -311,7 +311,7 @@ export default function HomePage() {
 
   const handleCopyAsk = async () => {
     if (!askResult) return;
-    const text = `ViaGospel • ${askResult.reference}\n\n${askResult.meaningEn}\n\n${askResult.meaningVn}\n\n${askResult.actionEn}\n${askResult.actionVn}`;
+    const text = `ViaGospel • ${askResult.reference}\n\n${askResult.meaningEn}\n\n${askResult.meaningVn}\n\n${askResult.exampleEn}\n\n${askResult.exampleVn}\n\n${askResult.actionEn}\n${askResult.actionVn}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopiedAsk(true);
@@ -859,17 +859,17 @@ export default function HomePage() {
                               onClick={() =>
                                 toggleAudio(
                                   "ask",
-                                  `${askResult.reference}. ${askResult.meaningEn} ${askResult.actionEn}`,
-                                  `${askResult.meaningVn} ${askResult.actionVn}`
+                                  `${askResult.reference}. ${askResult.meaningEn} ${askResult.exampleEn} ${askResult.actionEn}`,
+                                  `${askResult.meaningVn} ${askResult.exampleVn} ${askResult.actionVn}`
                                 )
                               }
-                              className="text-xs font-medium px-2.5 py-1 rounded-full border border-stone-200 bg-white text-stone-700"
+                              className="text-xs font-semibold px-3 py-1 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
                             >
                               {audioLoadingId === "ask"
                                 ? "..."
                                 : speakingId === "ask"
-                                ? "⏹"
-                                : "▶"}
+                                ? "⏹ Stop"
+                                : "▶ Listen"}
                             </button>
                             <button
                               type="button"
@@ -905,77 +905,143 @@ export default function HomePage() {
                     </div>
 
                     <div className="space-y-2.5">
-                      <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                        <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
-                          {askResult.safetyAlert
-                            ? "You Are Not Alone"
-                            : "1. What It Means • Ý Nghĩa"}
-                        </p>
-                        {showEn && (
-                          <p className="text-[15px] leading-relaxed text-stone-900">
-                            {askResult.meaningEn}
+                      {/* Card 1 */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeepModal({
+                            eyebrow: askResult.safetyAlert
+                              ? "You Are Not Alone"
+                              : "1. What It Means • Ý Nghĩa",
+                            title: askResult.reference,
+                            bodyEn: askResult.meaningEn,
+                            bodyVn: askResult.meaningVn,
+                          })
+                        }
+                        className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-3.5 border border-stone-200/70 transition flex items-start justify-between gap-2"
+                      >
+                        <div className="flex-1">
+                          <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-amber-900 mb-1">
+                            {askResult.safetyAlert
+                              ? "You Are Not Alone"
+                              : "1. What It Means • Ý Nghĩa"}
                           </p>
-                        )}
-                        {showVn && (
-                          <p
-                            className={`text-[15px] leading-relaxed text-stone-700 ${
-                              showEn
-                                ? "mt-2 pt-2 border-t border-stone-100 italic"
-                                : ""
-                            }`}
-                          >
-                            {askResult.meaningVn}
+                          {showEn && (
+                            <p className="text-[15px] leading-relaxed text-stone-900">
+                              {askResult.meaningEn}
+                            </p>
+                          )}
+                          {showVn && (
+                            <p
+                              className={`text-[15px] leading-relaxed text-stone-700 ${
+                                showEn
+                                  ? "mt-2 pt-2 border-t border-stone-100 italic"
+                                  : ""
+                              }`}
+                            >
+                              {askResult.meaningVn}
+                            </p>
+                          )}
+                          <p className="font-sans text-[11px] font-semibold text-amber-900/90 mt-2">
+                            Read deeper • Đọc thêm →
                           </p>
-                        )}
-                      </div>
+                        </div>
+                        <span className="font-sans text-stone-400 group-hover:text-amber-900 transition text-lg leading-none mt-1">
+                          →
+                        </span>
+                      </button>
 
-                      <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                        <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                          {askResult.safetyAlert
-                            ? "Support & Helplines"
-                            : "2. Real-Life Example • Ví Dụ"}
-                        </p>
-                        {showEn && (
-                          <p className="text-[15px] leading-relaxed text-stone-900">
-                            {askResult.exampleEn}
+                      {/* Card 2 */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeepModal({
+                            eyebrow: askResult.safetyAlert
+                              ? "Support & Helplines"
+                              : "2. Real-Life Example • Ví Dụ",
+                            title: askResult.reference,
+                            bodyEn: askResult.exampleEn,
+                            bodyVn: askResult.exampleVn,
+                          })
+                        }
+                        className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-3.5 border border-stone-200/70 transition flex items-start justify-between gap-2"
+                      >
+                        <div className="flex-1">
+                          <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                            {askResult.safetyAlert
+                              ? "Support & Helplines"
+                              : "2. Real-Life Example • Ví Dụ"}
                           </p>
-                        )}
-                        {showVn && (
-                          <p
-                            className={`text-[15px] leading-relaxed text-stone-700 ${
-                              showEn
-                                ? "mt-2 pt-2 border-t border-stone-100 italic"
-                                : ""
-                            }`}
-                          >
-                            {askResult.exampleVn}
+                          {showEn && (
+                            <p className="text-[15px] leading-relaxed text-stone-900">
+                              {askResult.exampleEn}
+                            </p>
+                          )}
+                          {showVn && (
+                            <p
+                              className={`text-[15px] leading-relaxed text-stone-700 ${
+                                showEn
+                                  ? "mt-2 pt-2 border-t border-stone-100 italic"
+                                  : ""
+                              }`}
+                            >
+                              {askResult.exampleVn}
+                            </p>
+                          )}
+                          <p className="font-sans text-[11px] font-semibold text-amber-900/90 mt-2">
+                            Read deeper • Đọc thêm →
                           </p>
-                        )}
-                      </div>
+                        </div>
+                        <span className="font-sans text-stone-400 group-hover:text-amber-900 transition text-lg leading-none mt-1">
+                          →
+                        </span>
+                      </button>
 
-                      <div className="rounded-2xl bg-white p-3.5 border border-stone-200/70">
-                        <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
-                          {askResult.safetyAlert
-                            ? "Emergency"
-                            : "3. One Small Step • Thực Hành"}
-                        </p>
-                        {showEn && (
-                          <p className="text-[15px] leading-relaxed text-stone-900">
-                            {askResult.actionEn}
+                      {/* Card 3 */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeepModal({
+                            eyebrow: askResult.safetyAlert
+                              ? "Emergency"
+                              : "3. One Small Step • Thực Hành",
+                            title: askResult.reference,
+                            bodyEn: askResult.actionEn,
+                            bodyVn: askResult.actionVn,
+                          })
+                        }
+                        className="w-full text-left group rounded-2xl bg-white hover:bg-amber-50/50 p-3.5 border border-stone-200/70 transition flex items-start justify-between gap-2"
+                      >
+                        <div className="flex-1">
+                          <p className="font-sans text-[10px] font-bold uppercase tracking-wider text-emerald-800 mb-1">
+                            {askResult.safetyAlert
+                              ? "Emergency"
+                              : "3. One Small Step • Thực Hành"}
                           </p>
-                        )}
-                        {showVn && (
-                          <p
-                            className={`text-[15px] leading-relaxed text-stone-700 ${
-                              showEn
-                                ? "mt-2 pt-2 border-t border-stone-100 italic"
-                                : ""
-                            }`}
-                          >
-                            {askResult.actionVn}
+                          {showEn && (
+                            <p className="text-[15px] leading-relaxed text-stone-900">
+                              {askResult.actionEn}
+                            </p>
+                          )}
+                          {showVn && (
+                            <p
+                              className={`text-[15px] leading-relaxed text-stone-700 ${
+                                showEn
+                                  ? "mt-2 pt-2 border-t border-stone-100 italic"
+                                  : ""
+                              }`}
+                            >
+                              {askResult.actionVn}
+                            </p>
+                          )}
+                          <p className="font-sans text-[11px] font-semibold text-amber-900/90 mt-2">
+                            Read deeper • Đọc thêm →
                           </p>
-                        )}
-                      </div>
+                        </div>
+                        <span className="font-sans text-stone-400 group-hover:text-amber-900 transition text-lg leading-none mt-1">
+                          →
+                        </span>
+                      </button>
 
                       {!askResult.safetyAlert &&
                         (askResult.prayerEn || askResult.prayerVn) && (
@@ -1089,7 +1155,7 @@ export default function HomePage() {
         </footer>
       </div>
 
-      {/* Deep-Dive Popup Modal (~150 words, click outside to close) */}
+      {/* Deep-Dive Popup Modal (click outside to close) */}
       {deepModal && (
         <div
           onClick={() => setDeepModal(null)}
