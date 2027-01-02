@@ -317,6 +317,8 @@ export default function HomePage() {
 
   // Deep-dive popup modal (click outside to close)
   const [deepModal, setDeepModal] = useState<DeepModalContent | null>(null);
+  const [practiceCount, setPracticeCount] = useState<number>(0);
+  const [practicedRefs, setPracticedRefs] = useState<string[]>([]);
 
   // Audio playback state (ElevenLabs via /api/tts)
   const [hero, setHero] = useState(DAILY_HERO_VERSES[0]);
@@ -456,7 +458,47 @@ export default function HomePage() {
       queryInputRef.current?.focus();
     }, 50);
   };
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const raw = localStorage.getItem("viagospel_practiced");
+        if (raw) setPracticedRefs(JSON.parse(raw));
+      } catch {
+        // ignore
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
+useEffect(() => {
+  if (!askResult?.reference || askResult.safetyAlert) return;
+  fetch(`/api/practice-count?ref=${encodeURIComponent(askResult.reference)}`)
+    .then((r) => (r.ok ? r.json() : { count: 0 }))
+    .then((d) => setPracticeCount(Number(d?.count || 0)))
+    .catch(() => setPracticeCount(0));
+}, [askResult?.reference, askResult?.safetyAlert]);
+
+const handlePracticeToggle = async () => {
+  if (!askResult?.reference || practicedRefs.includes(askResult.reference))
+    return;
+  const nextRefs = [...practicedRefs, askResult.reference];
+  setPracticedRefs(nextRefs);
+  setPracticeCount((c) => c + 1);
+  try {
+    localStorage.setItem("viagospel_practiced", JSON.stringify(nextRefs));
+    const res = await fetch("/api/practice-count", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference: askResult.reference }),
+    });
+    if (res.ok) {
+      const d = await res.json();
+      if (typeof d?.count === "number") setPracticeCount(d.count);
+    }
+  } catch {
+    // ignore
+  }
+};
   const handleQuickAsk = (e: React.FormEvent) => {
     e.preventDefault();
     runSearch(query);
@@ -1317,6 +1359,34 @@ export default function HomePage() {
                           </div>
                         )}
                     </div>
+                    {/* #3: I practiced this today + live counter */}
+                   {!askResult.safetyAlert && (
+                     <div className="pt-1 font-sans">
+                       <button
+                         type="button"
+                         onClick={handlePracticeToggle}
+                         disabled={practicedRefs.includes(
+                           askResult.reference
+                         )}
+                         className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border text-xs font-semibold transition ${
+                           practicedRefs.includes(askResult.reference)
+                             ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                             : "bg-white hover:bg-emerald-50/60 border-stone-200 text-stone-800"
+                         }`}
+                       >
+                         <span>
+                           {practicedRefs.includes(askResult.reference)
+                             ? "✓ I practiced this today • Đã thực hành"
+                             : "☐ I practiced this today • Đã thực hành"}
+                         </span>
+                         <span className="text-[11px] font-medium text-stone-500">
+                           {practiceCount > 0
+                             ? `${practiceCount} today`
+                             : "Be first"}
+                         </span>
+                       </button>
+                     </div>
+                   )}
                     {/* #2: Follow-Up Prompt Chips */}
                       {!askResult.safetyAlert && (
                         <div className="pt-2 space-y-2 font-sans">
