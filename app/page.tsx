@@ -335,9 +335,8 @@ export default function HomePage() {
   const queryInputRef = useRef<HTMLInputElement | null>(null);
 
   const showEn = lang === "BOTH" || lang === "EN";
-  const dayOfWeek = new Date().getDay(); // 5 = Friday, 6 = Saturday
-  const showSundayPrep = dayOfWeek === 5 || dayOfWeek === 6;
-  const showVn = lang === "BOTH" || lang === "VN";
+const showVn = lang === "BOTH" || lang === "VN";
+const [showSundayPrep, setShowSundayPrep] = useState(false);
 
   const stopAudio = () => {
     if (audioRef.current) {
@@ -351,6 +350,8 @@ export default function HomePage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setHero(getTodayHeroVerse());
+     const dayOfWeek = new Date().getDay(); // 5 = Friday, 6 = Saturday
+     setShowSundayPrep(dayOfWeek === 5 || dayOfWeek === 6); 
 
       try {
         const raw = localStorage.getItem("viagospel_saved");
