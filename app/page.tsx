@@ -1179,7 +1179,7 @@ const handlePracticeToggle = async () => {
                           type="button"
                           onClick={() => {
                             stopAudio();
-                            setAskResult(null);
+                            queryInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
                           }}
                           className="text-xs text-stone-400 hover:text-stone-700 pl-1"
                         >
@@ -1188,7 +1188,7 @@ const handlePracticeToggle = async () => {
                       </div>
                     </div>
 
-                    <div className="space-y-2.5">
+                    <div className={`space-y-2.5 transition-opacity ${isLoading ? "opacity-50 pointer-events-none" : "opacity-100"}`}>
                       {/* Card 1 */}
                       <button
                         type="button"
