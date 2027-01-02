@@ -105,6 +105,13 @@ For the Catholic liturgical date ${displayDate} (${dateStr}), return valid JSON 
   "wordDeepVn": "Khoảng 150 từ giải thích cách người thời xưa hiểu từ này, cội nguồn Cựu Ước, cái nhìn của Hội Thánh và ý nghĩa nâng đỡ cho chúng ta hôm nay.",
   "dinnerPromptEn": "1 thoughtful, open-ended family dinner question sparked by today's Gospel.",
   "dinnerPromptVn": "1 câu hỏi bàn ăn sâu sắc, gợi mở bằng tiếng Việt."
+  "saintNameEn": "Name of today's Catholic Saint or Marian Feast (e.g., 'St. Basil the Great & St. Gregory Nazianzen')",
+  "saintNameVn": "Tên vị Thánh hoặc Lễ kính hôm nay bằng tiếng Việt (ví dụ: 'Thánh Basiliô Cả & Thánh Grêgôriô thành Nazianzô')",
+  "saintBioEn": "2 crisp, warm sentences about this saint's life and one practical way to imitate them today.",
+  "saintBioVn": "2 câu súc tích, ấm áp về cuộc đời vị Thánh và một cách thực tế để noi gương ngài hôm nay.",
+  "sundayPrepRef": "Upcoming Sunday's Gospel citation (e.g., 'Matthew 2:1–12')",
+  "sundayPrepEn": "1-2 welcoming sentences previewing Sunday's upcoming Gospel for families and catechism teachers.",
+  "sundayPrepVn": "1-2 câu giới thiệu ngắn gọn Tin Mừng Chúa Nhật sắp tới cho gia đình và giáo lý viên."
 }`;
 
     const aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
