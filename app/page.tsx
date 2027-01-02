@@ -92,6 +92,166 @@ function getTodayHeroVerse() {
   return DAILY_HERO_VERSES[dayIndex];
 }
 
+// Draws a 1080x1350 bilingual parchment image card using HTML5 Canvas (no extra packages)
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function generateAndShareImageCard(opts: {
+  eyebrow: string;
+  title: string;
+  enText: string;
+  vnText: string;
+  fileName: string;
+}): Promise<"shared" | "downloaded" | "failed"> {
+  try {
+    const canvas = document.createElement("canvas");
+    const W = 1080;
+    const H = 1350;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return "failed";
+
+    // 1. Warm parchment gradient background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#FCF9F4");
+    bg.addColorStop(1, "#EFE5D5");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Subtle inner gold/amber border
+    ctx.strokeStyle = "#B4834F";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.strokeStyle = "rgba(180, 131, 79, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(64, 64, W - 128, H - 128);
+
+    // 3. Top brand mark
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#78350F";
+    ctx.font = "bold 46px Georgia, serif";
+    ctx.fillText("✝  ViaGospel", W / 2, 165);
+
+    ctx.fillStyle = "#8C6D46";
+    ctx.font = "600 22px Arial, sans-serif";
+    ctx.fillText(opts.eyebrow.toUpperCase(), W / 2, 235);
+
+    // 4. Title / Scripture reference
+    ctx.fillStyle = "#292524";
+    ctx.font = "bold 52px Georgia, serif";
+    const titleLines = wrapCanvasText(ctx, opts.title, W - 200);
+    let y = 325;
+    for (const tl of titleLines) {
+      ctx.fillText(tl, W / 2, y);
+      y += 64;
+    }
+
+    // Divider line
+    y += 16;
+    ctx.strokeStyle = "#C8A97E";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 90, y);
+    ctx.lineTo(W / 2 + 90, y);
+    ctx.stroke();
+    y += 66;
+
+    // 5. English body
+    ctx.fillStyle = "#1C1917";
+    ctx.font = "36px Georgia, serif";
+    const enLines = wrapCanvasText(ctx, opts.enText, W - 210);
+    for (const el of enLines.slice(0, 7)) {
+      ctx.fillText(el, W / 2, y);
+      y += 54;
+    }
+
+    // 6. Soft middle rule
+    y += 26;
+    ctx.strokeStyle = "rgba(180, 131, 79, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 140, y);
+    ctx.lineTo(W / 2 + 140, y);
+    ctx.stroke();
+    y += 60;
+
+    // 7. Vietnamese body (italic)
+    ctx.fillStyle = "#44403C";
+    ctx.font = "italic 34px Georgia, serif";
+    const vnLines = wrapCanvasText(ctx, opts.vnText, W - 210);
+    for (const vl of vnLines.slice(0, 7)) {
+      ctx.fillText(vl, W / 2, y);
+      y += 50;
+    }
+
+    // 8. Footer watermark
+    ctx.fillStyle = "#78350F";
+    ctx.font = "bold 28px Georgia, serif";
+    ctx.fillText("ViaGospel.com", W / 2, H - 135);
+
+    ctx.fillStyle = "#78716C";
+    ctx.font = "20px Arial, sans-serif";
+    ctx.fillText(
+      "Daily Catholic Reflections  •  English & Vietnamese",
+      W / 2,
+      H - 96
+    );
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/png")
+    );
+    if (!blob) return "failed";
+
+    const file = new File([blob], opts.fileName, { type: "image/png" });
+
+    // Try native mobile share sheet first (Zalo, Messenger, WhatsApp, iMessage)
+    if (
+      typeof navigator !== "undefined" &&
+      navigator.canShare &&
+      navigator.canShare({ files: [file] })
+    ) {
+      await navigator.share({
+        title: `ViaGospel • ${opts.title}`,
+        text: `${opts.enText}\n\n${opts.vnText}\n— ViaGospel.com`,
+        files: [file],
+      });
+      return "shared";
+    }
+
+    // Desktop fallback: download the PNG immediately
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = opts.fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return "downloaded";
+  } catch {
+    return "failed";
+  }
+}
+
 const SAMPLE_TODAY: DailyMassData = {
   date: "Friday, Jan 1, 2027",
   feastEn: "Solemnity of Mary, Mother of God",
@@ -140,6 +300,8 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [copiedToday, setCopiedToday] = useState(false);
   const [copiedAsk, setCopiedAsk] = useState(false);
+  const [cardStatusToday, setCardStatusToday] = useState<string | null>(null);
+  const [cardStatusAsk, setCardStatusAsk] = useState<string | null>(null);
   const [savedItems, setSavedItems] = useState<QuickAskResult[]>([]);
   const [showSaved, setShowSaved] = useState(false);
   const [todayMass, setTodayMass] = useState<DailyMassData>(SAMPLE_TODAY);
@@ -327,6 +489,26 @@ export default function HomePage() {
     }
   };
 
+  const handleShareAskCard = async () => {
+    if (!askResult) return;
+    setCardStatusAsk("Creating...");
+    const result = await generateAndShareImageCard({
+      eyebrow: "A Word for You • Lời Chúa Cho Bạn",
+      title: askResult.reference,
+      enText: askResult.meaningEn,
+      vnText: askResult.meaningVn,
+      fileName: `viagospel-${askResult.reference.replace(/[^a-z0-9]/gi, "-")}.png`,
+    });
+    setCardStatusAsk(
+      result === "shared"
+        ? "Shared ✓"
+        : result === "downloaded"
+        ? "Saved PNG ✓"
+        : "Try again"
+    );
+    setTimeout(() => setCardStatusAsk(null), 2600);
+  };
+
   const handleShareToday = async () => {
     const shareText = `ViaGospel • ${todayMass.date}\n${todayMass.citations}\n\n${todayMass.explainEn}\n\n${todayMass.explainVn}\n\nFamily Question / Câu hỏi bàn ăn:\n${todayMass.dinnerPromptEn}\n${todayMass.dinnerPromptVn}`;
     try {
@@ -336,6 +518,25 @@ export default function HomePage() {
     } catch {
       alert("Copy failed—please select and copy manually.");
     }
+  };
+
+  const handleShareTodayCard = async () => {
+    setCardStatusToday("Creating...");
+    const result = await generateAndShareImageCard({
+      eyebrow: "Family Dinner Prompt • Câu Hỏi Bàn Ăn",
+      title: todayMass.date,
+      enText: todayMass.dinnerPromptEn,
+      vnText: todayMass.dinnerPromptVn,
+      fileName: "viagospel-family-prompt.png",
+    });
+    setCardStatusToday(
+      result === "shared"
+        ? "Shared ✓"
+        : result === "downloaded"
+        ? "Saved PNG ✓"
+        : "Try again"
+    );
+    setTimeout(() => setCardStatusToday(null), 2600);
   };
 
   const handleInstallClick = async () => {
@@ -732,8 +933,8 @@ export default function HomePage() {
                 </span>
               </button>
 
-              {/* Family Dinner Prompt */}
-              <div className="rounded-2xl bg-stone-100/90 p-5 border border-stone-200/75 space-y-2.5">
+              {/* Family Dinner Prompt with 1-Tap Shareable Image Card */}
+              <div className="rounded-2xl bg-stone-100/90 p-5 border border-stone-200/75 space-y-3">
                 <p className="font-sans text-[11px] font-bold uppercase tracking-wider text-stone-500">
                   Family Dinner Prompt • Câu Hỏi Bàn Ăn
                 </p>
@@ -751,13 +952,22 @@ export default function HomePage() {
                     {todayMass.dinnerPromptVn}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={handleShareToday}
-                  className="font-sans text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
-                >
-                  {copiedToday ? "Copied ✓" : "Copy & Share to Family"}
-                </button>
+                <div className="flex flex-wrap gap-2 pt-1 font-sans">
+                  <button
+                    type="button"
+                    onClick={handleShareTodayCard}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-amber-900 hover:bg-amber-800 text-white shadow-sm transition"
+                  >
+                    {cardStatusToday || "🖼 Share Image Card"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShareToday}
+                    className="text-xs font-semibold px-4 py-2 rounded-full bg-white hover:bg-stone-50 text-stone-800 border border-stone-300/80 transition"
+                  >
+                    {copiedToday ? "Copied Text ✓" : "Copy Text"}
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -876,7 +1086,7 @@ export default function HomePage() {
                       <h4 className="text-lg font-bold text-stone-900">
                         {askResult.reference}
                       </h4>
-                      <div className="flex items-center gap-1.5 font-sans">
+                      <div className="flex items-center gap-1.5 flex-wrap font-sans">
                         {!askResult.safetyAlert && (
                           <>
                             <button
@@ -898,10 +1108,17 @@ export default function HomePage() {
                             </button>
                             <button
                               type="button"
+                              onClick={handleShareAskCard}
+                              className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300/70 transition"
+                            >
+                              {cardStatusAsk || "🖼 Card"}
+                            </button>
+                            <button
+                              type="button"
                               onClick={handleCopyAsk}
                               className="text-xs font-medium px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800"
                             >
-                              {copiedAsk ? "✓" : "Share"}
+                              {copiedAsk ? "✓" : "Copy"}
                             </button>
                             <button
                               type="button"
