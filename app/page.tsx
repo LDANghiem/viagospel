@@ -440,7 +440,7 @@ export default function HomePage() {
     if (!trimmed) return;
     stopAudio();
     setIsLoading(true);
-    setAskResult(null);
+    queryInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     try {
       const res = await fetch("/api/quick-ask", {
         method: "POST",
@@ -1256,7 +1256,7 @@ const handlePracticeToggle = async () => {
                           type="button"
                           onClick={() => {
                             stopAudio();
-                            queryInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                            setAskResult(null);
                           }}
                           className="text-xs text-stone-400 hover:text-stone-700 pl-1"
                         >
